@@ -4,7 +4,7 @@ import styles from "../plan.module.css";
 import f from "./full.module.css";
 import { draftCopy } from "../copy";
 import { fullCopy } from "./copy";
-import { dayDate, keepNumberWithWord, placeName, tripDates } from "../format";
+import { dayDate, keepNumberWithWord, tripFacts } from "../format";
 import type { Lang } from "../../../content";
 import TopBar from "../_components/TopBar";
 import Facts from "../_components/Facts";
@@ -24,16 +24,9 @@ export type FullPlanRow = {
  * 유료 전체 일정 화면의 모양 (page.tsx 는 DB에서 읽어 여기에 넘긴다).
  * 모양을 따로 둔 이유 — DB 없이도 같은 화면을 그려 확인할 수 있게.
  */
-export default function FullPlan({ plan, lang }: { plan: FullPlanRow; lang: Lang }) {
+export default function FullPlan({ plan, lang, k }: { plan: FullPlanRow; lang: Lang; /** 주소의 열쇠 — 언어를 바꿔도 따라가야 한다 */ k: string }) {
   const trip = plan.full_itinerary;
   const multiCity = new Set(trip.days.map((d) => d.city).filter(Boolean)).size > 1;
-
-  const places = plan.destinations.map((d) => placeName(lang, d)).join(", ");
-  const tripFacts = [
-    { label: draftCopy.datesLabel[lang], value: tripDates(lang, plan.start_date, plan.duration_days) },
-    { label: draftCopy.travelersLabel[lang], value: lang === "ko" ? `${plan.travelers}명` : String(plan.travelers) },
-    ...(places ? [{ label: draftCopy.placesLabel[lang], value: places }] : []),
-  ];
 
   const cost = trip.costBreakdown;
   const costs = [
@@ -46,7 +39,7 @@ export default function FullPlan({ plan, lang }: { plan: FullPlanRow; lang: Lang
 
   return (
     <div lang={lang} className={`${base.page} flex flex-1 flex-col`}>
-      <TopBar lang={lang} planId={plan.id} full />
+      <TopBar lang={lang} planId={plan.id} sub="/full" query={{ k }} label={draftCopy.fullPlanLabel[lang]} />
 
       <main className="flex flex-1 flex-col">
         <div className={styles.wrap}>
@@ -57,7 +50,7 @@ export default function FullPlan({ plan, lang }: { plan: FullPlanRow; lang: Lang
             <p className={styles.summary}>{trip.summary}</p>
           </div>
 
-          <Facts items={tripFacts} lang={lang} className={styles.tripFacts} />
+          <Facts items={tripFacts(lang, plan)} lang={lang} className={styles.tripFacts} />
 
           {/* ── 비용 — 우리가 파는 것 중 하나라 날짜보다 위에 (옛 화면과 같은 자리) ── */}
           <section className={f.money} aria-labelledby="full-money">

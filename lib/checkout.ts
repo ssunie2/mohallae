@@ -273,7 +273,10 @@ export async function loadFullPlan(db: SupabaseClient, planId: string, key: stri
     .eq('id', planId)
     .maybeSingle()
   if (!row || !keyMatches(row.full_access_key, key)) return null
-  const { full_access_key: _key, ...plan } = row as PlanFacts & { full_access_key: string }
+  // 열쇠는 화면으로 넘기지 않는다
+  const plan: PlanFacts = {
+    id: row.id, start_date: row.start_date, duration_days: row.duration_days, travelers: row.travelers, destinations: row.destinations,
+  }
 
   const orders = await db
     .from('orders')
