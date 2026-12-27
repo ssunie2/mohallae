@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
       // 손님에게 이미 보낸 링크(/plan/번호, /plan/번호/full)도 이걸로 새 화면에 닿는다.
       { source: "/plan", destination: "/mohallae/plan", permanent: false },
       { source: "/plan/:id/full", destination: "/mohallae/plan/:id/full", permanent: false },
+      // 옛 신청 화면은 결제 없이 신청만 받는다. 이제 결제 화면이 그 일을 한다 (닫혀 있으면 초안 화면으로 간다)
+      { source: "/plan/:id/consult", destination: "/mohallae/plan/:id/checkout", permanent: false },
       { source: "/plan/:id", destination: "/mohallae/plan/:id", permanent: false },
       { source: "/faq", destination: "/mohallae/faq", permanent: false },
       { source: "/privacy", destination: "/mohallae/privacy", permanent: false },

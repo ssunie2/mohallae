@@ -7,7 +7,7 @@ import type { FreeItinerary } from "@/lib/types";
 import base from "../../mohallae.module.css";
 import styles from "./plan.module.css";
 import { draftCopy } from "./copy";
-import { keepNumberWithWord, placeName, tripDates } from "./format";
+import { keepNumberWithWord, tripFacts } from "./format";
 import { langFrom, planHref, samples } from "../../content";
 import TopBar from "./_components/TopBar";
 import DayColumn from "./_components/DayColumn";
@@ -104,12 +104,7 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/mo
   const cols = count === 1 ? "1" : count === 2 || count === 4 ? "2" : "3";
 
   // 여행 날짜·인원·여행지 — 제목 위에 붙여 쓰지 않고 제목 아래 사실 줄로 따로 (써니 요청 2026-10-11)
-  const places = draft.destinations.map((d) => placeName(lang, d)).join(", ");
-  const tripFacts = [
-    { label: draftCopy.datesLabel[lang], value: tripDates(lang, draft.start_date, draft.duration_days) },
-    { label: draftCopy.travelersLabel[lang], value: lang === "ko" ? `${draft.travelers}명` : String(draft.travelers) },
-    ...(places ? [{ label: draftCopy.placesLabel[lang], value: places }] : []),
-  ];
+  const facts = tripFacts(lang, draft);
 
   return (
     <div lang={lang} className={`${base.page} flex flex-1 flex-col`}>
@@ -124,7 +119,7 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/mo
             <p className={styles.summary}>{trip.summary}</p>
           </div>
 
-          <Facts items={tripFacts} lang={lang} className={styles.tripFacts} />
+          <Facts items={facts} lang={lang} className={styles.tripFacts} />
 
           <ol className={styles.days} data-cols={cols}>
             {trip.days.map((day, i) => (

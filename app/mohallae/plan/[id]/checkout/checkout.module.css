@@ -1,0 +1,62 @@
+/*
+  결제 화면 (/mohallae/plan/[id]/checkout) 전용. 색 이름과 글꼴은 mohallae.module.css 의 .page 에서,
+  위 막대 · 가로 폭 · 사실 줄은 plan.module.css 에서 가져다 쓴다.
+*/
+.main { padding-block: 40px 88px; }
+.title { margin: 0; font-size: clamp(30px, 2.98vw, 46px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
+.test { width: fit-content; margin: 0 0 16px; padding: 6px 14px; border-radius: 9999px; background: var(--m-band); font-size: 14px; font-weight: 600; color: var(--m-ink-2); }
+.grid { display: grid; gap: 24px; margin-top: 28px; }
+@media (min-width: 1024px) { .grid { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px; align-items: start; } }
+.card { padding: 26px 24px 28px; }
+@media (min-width: 768px) { .card { padding: 32px 34px 36px; } }
+
+.trip { margin: 0; font-size: 22px; line-height: 1.35; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+.eyebrow { margin: 0 0 6px; font-size: 14px; color: var(--m-ink-3); }
+.sub { margin: 26px 0 0; font-size: 15px; font-weight: 700; }
+.list { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.6; color: var(--m-ink-2); }
+.list li { display: flex; gap: 12px; }
+.list li::before { content: ""; flex: none; width: 5px; height: 5px; margin-top: 0.68em; border-radius: 9999px; background: var(--m-ink-3); }
+.links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 20px 0 0; font-size: 14.5px; }
+.links a { padding-block: 6px; }
+.total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 26px 0 0; padding-top: 20px; border-top: 1px solid var(--m-line); }
+.total dt { font-size: 15px; font-weight: 700; }
+.total dd { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
+.total dd span { font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--m-ink-3); }
+
+.form { display: grid; gap: 26px; }
+.field { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
+.label { display: block; padding: 0; font-size: 14.5px; font-weight: 600; color: var(--m-ink-2); }
+.input { width: 100%; height: 50px; margin-top: 8px; padding: 0 16px; border: 1px solid #c3c8d2; border-radius: 12px; background: #fff; color: var(--m-ink); font: inherit; font-size: 16px; }
+.input:focus { outline: 2px solid var(--m-ink); outline-offset: 0; border-color: var(--m-ink); }
+.small { display: block; margin-top: 8px; font-size: 13.5px; line-height: 1.6; color: var(--m-ink-3); }
+.options { display: grid; gap: 10px; margin-top: 8px; }
+@media (min-width: 560px) { .options { grid-template-columns: 1fr 1fr; } }
+.option { display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px #d5d9e1; cursor: pointer; }
+.option:hover { box-shadow: inset 0 0 0 1px var(--m-ink-3); }
+.option:has(:checked) { box-shadow: inset 0 0 0 2px var(--m-ink); }
+.option:has(:focus-visible) { outline: 2px solid var(--m-ink); outline-offset: 3px; }
+.option b { display: block; font-size: 16px; line-height: 1.35; font-weight: 600; }
+.option small { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.45; color: var(--m-ink-3); }
+.option input, .agree input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--m-ink); }
+.option input:focus-visible { outline: none; }
+.notice { padding: 18px 20px; border: 1px solid var(--m-line); border-radius: 16px; background: var(--m-band); font-size: 15px; line-height: 1.65; color: var(--m-ink); }
+.notice p { margin: 0; }
+.notice p + p { margin-top: 8px; }
+.agree { display: flex; gap: 12px; padding-block: 4px; font-size: 15.5px; line-height: 1.55; font-weight: 600; cursor: pointer; }
+.agree input:focus-visible { outline: 2px solid var(--m-ink); outline-offset: 3px; }
+.error { margin: 0; padding: 12px 16px; border: 1px solid var(--m-red); border-radius: 12px; font-size: 15px; line-height: 1.55; color: var(--m-red); }
+.pay { width: 100%; height: 54px; font-size: 17px; cursor: pointer; }
+.pay:disabled { cursor: wait; opacity: 0.6; }
+.legal { margin: 20px 0 0; font-size: 13.5px; line-height: 1.7; color: var(--m-ink-3); }
+
+/* 결제 뒤 상태 화면 (확인 중 · 실패 · 만드는 중 · 열기 전) */
+.status { max-width: 640px; padding-block: 64px 96px; }
+.status h1 { margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.25; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+.status > p { margin: 16px 0 0; font-size: 16.5px; line-height: 1.7; color: var(--m-ink-2); }
+.statusFacts { margin-top: 28px; padding-left: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+.action { height: 50px; padding-inline: 32px; font-size: 16.5px; cursor: pointer; }
+.status .notice, .status .error { margin-top: 28px; }
+.save { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--m-line); }
+.save h2 { margin: 0; font-size: 17px; font-weight: 700; }
+@media (max-width: 479px) { .actions { flex-direction: column; align-items: stretch; text-align: center; } }

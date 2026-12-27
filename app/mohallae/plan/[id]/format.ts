@@ -1,5 +1,6 @@
 import { DESTINATIONS } from "@/lib/places";
 import type { Lang } from "../../content";
+import { draftCopy } from "./copy";
 
 /**
  * 날짜와 여행지 이름을 **고른 언어로** 만든다.
@@ -56,6 +57,23 @@ export function tripDates(lang: Lang, startDate: string, days: number) {
   if (sameYear) return `${monthDay(s)} – ${monthDay(e)}, ${s.getUTCFullYear()}`;
   return `${monthDay(s)}, ${s.getUTCFullYear()} – ${monthDay(e)}, ${e.getUTCFullYear()}`;
 }
+
+/** 제목 아래 사실 줄: 여행 날짜 · 인원 · 여행지. 초안 · 전체 일정 · 결제 화면이 같이 쓴다 */
+export function tripFacts(
+  lang: Lang,
+  plan: { start_date: string; duration_days: number; travelers: number; destinations: string[] },
+) {
+  const places = plan.destinations.map((d) => placeName(lang, d)).join(", ");
+  return [
+    { label: draftCopy.datesLabel[lang], value: tripDates(lang, plan.start_date, plan.duration_days) },
+    { label: draftCopy.travelersLabel[lang], value: lang === "ko" ? `${plan.travelers}명` : String(plan.travelers) },
+    ...(places ? [{ label: draftCopy.placesLabel[lang], value: places }] : []),
+  ];
+}
+
+/** 열쇠가 붙은 유료 일정 주소 */
+export const fullPlanHref = (planId: string, key: string, lang: Lang) =>
+  `/mohallae/plan/${planId}/full?k=${encodeURIComponent(key)}&lang=${lang}`;
 
 /** 저장된 여행지 값(영어)을 고른 언어의 이름으로. 목록에 없으면 적힌 그대로. */
 export function placeName(lang: Lang, value: string) {
