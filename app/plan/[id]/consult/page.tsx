@@ -4,7 +4,7 @@ import { Instrument_Serif } from "next/font/google";
 import { supabaseServer } from "@/lib/supabase-server";
 import type { Plan } from "@/lib/types";
 import { t } from "@/lib/copy";
-import { PAID_ORDERS_OPEN } from "@/lib/orders";
+import { FULL_PLAN_PRICE, PAID_ORDERS_OPEN } from "@/lib/orders";
 
 const display = Instrument_Serif({
   weight: "400",
@@ -110,8 +110,8 @@ export default async function ConsultPage({
         {/* 규칙 6번: 사람이 상담하지 않는다. 사람이 답장한다는 약속을 두면 안 된다 */}
         <p className="mt-5 text-lg leading-relaxed text-[var(--c-text-2)]">
           {t({
-            ko: <>전체 일정은 <strong>$25</strong>입니다. 결제 링크와 일정을 이메일로 보내드립니다 — 처음부터 끝까지 만들어져 나오니 예약할 통화도, 기다릴 사람도 없습니다.</>,
-            en: <>Your full plan is <strong>$25</strong>. We&apos;ll email you the link to pay and the plan itself — it&apos;s put together for you start to finish, so there&apos;s no call to book and nobody to wait on.</>,
+            ko: <>전체 일정은 <strong>{FULL_PLAN_PRICE}</strong>입니다. 결제 링크와 일정을 이메일로 보내드립니다 — 처음부터 끝까지 만들어져 나오니 예약할 통화도, 기다릴 사람도 없습니다.</>,
+            en: <>Your full plan is <strong>{FULL_PLAN_PRICE}</strong>. We&apos;ll email you the link to pay and the plan itself — it&apos;s put together for you start to finish, so there&apos;s no call to book and nobody to wait on.</>,
           })}
         </p>
         <p className="mt-8 leading-relaxed text-[var(--c-text-2)]">
@@ -132,22 +132,22 @@ export default async function ConsultPage({
       </h1>
       <p className="mt-5 leading-relaxed text-[var(--c-text-2)]">
         {t({
-          ko: "알려주신 정보로 시간을 가장 덜 버리는 동선과 예산이 가장 잘 쓰이는 지점을 계산합니다. 모든 정거장에 팁, 숙소 다섯 곳과 식당 다섯 곳, 비용 분해, 그리고 무엇을 언제 예약하면 되는지 — 한국 전화로만 받는 곳까지 알려드립니다.",
-          en: "We take what you told us and work out the route that wastes the least time, and where your money goes furthest. A tip at every stop, five places to stay and five to eat, costs broken down, and exactly what to book and when — including the places that only take Korean phone reservations.",
+          ko: "알려주신 정보로 시간을 가장 덜 버리는 동선과 예산이 가장 잘 쓰이는 지점을 계산합니다. 모든 정거장에 팁, 숙소 다섯 곳과 식당 다섯 곳, 비용 분해까지 담고, 미리 예약해야 하는 곳을 장소마다 표시해 드립니다.",
+          en: "We take what you told us and work out the route that wastes the least time, and where your money goes furthest. A tip at every stop, five places to stay and five to eat, and costs broken down. It also marks which stops you need to book ahead.",
         })}
       </p>
       {/* 규칙 6번: 사람이 상담하지 않는다. 사람이 답장한다는 약속을 두면 안 된다 */}
       <p className="mt-3 leading-relaxed text-[var(--c-text-2)]">
         {t({
-          ko: <><strong>$25</strong> — 여행이 며칠이든 값은 하나입니다. 이메일만 남겨주시면 링크를 보내드립니다.</>,
-          en: <><strong>$25</strong> — one price, however long your trip is. Leave your email and we&apos;ll send you the link.</>,
+          ko: <><strong>{FULL_PLAN_PRICE}</strong> — 여행이 며칠이든 값은 하나입니다. 이메일만 남겨주시면 링크를 보내드립니다.</>,
+          en: <><strong>{FULL_PLAN_PRICE}</strong> — one price, however long your trip is. Leave your email and we&apos;ll send you the link.</>,
         })}
       </p>
       {/* 우리는 여행업자가 아니다. 예약은 손님이 직접 한다 — 이 선을 손님에게도 분명히 해둔다 */}
       <p className="mt-3 leading-relaxed text-[var(--c-text-3)]">
         {t({
-          ko: "저희는 계획을 세우고, 예약은 손님이 하십니다. 숙소·식당·입장권을 대신 예약해 드리거나 그 대금을 받지 않습니다 — 무엇을 어떻게 예약하면 되는지 알려드립니다.",
-          en: "We plan; you book. We don't make reservations for you or take payment for hotels, restaurants or tickets — we tell you exactly what to book and how.",
+          ko: "저희는 계획을 세우고, 예약은 손님이 하십니다. 숙소·식당·입장권을 대신 예약해 드리거나 그 대금을 받지 않습니다 — 전체 일정에는 미리 예약해야 하는 곳을 표시해 드립니다.",
+          en: "We plan; you book. We don't make reservations for you or take payment for hotels, restaurants or tickets — the full plan marks which stops you need to book ahead.",
         })}
       </p>
 

@@ -1,5 +1,5 @@
 /*
-  새 랜딩(/mohallae) — 시안 21-5 '결과 미리보기' + 날짜별 가격 막대 (2026-10-20 써니 결정).
+  새 랜딩(/mohallae) — 시안 21-5 '결과 미리보기' (2026-10-20 써니 결정).
   캔버스 시안(S21e-preview.dc.html)의 스타일을 그대로 옮겼다. 이 파일은 랜딩만 쓴다 —
   입력 흐름·결과·자주 묻는 것 화면은 mohallae.module.css 를 계속 쓴다.
 
@@ -50,7 +50,6 @@
 .page a:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 12px; }
 
 .wrap { width: min(100% - 2 * clamp(16px, 3.4vw, 56px), 1320px); margin-inline: auto; }
-.nw { white-space: nowrap; }
 
 /* 번호 칸 — 이용 방법 1·2·3 (주황 m 심볼은 써니 결정으로 모두 뺐다, 2026-11-10) */
 .icon {
@@ -139,7 +138,7 @@
 .chipAcc { background: var(--acc); color: #fff; }
 
 /* ── 첫 화면 ─────────────────────────────────────────
-   왼쪽 위 제목 칸, 왼쪽 아래 가격 막대 칸, 오른쪽에 세 줄을 다 쓰는 결과 미리보기(잠금 화면).
+   왼쪽 위 제목 칸, 왼쪽 아래 가격 칸, 오른쪽에 세 줄을 다 쓰는 결과 미리보기(잠금 화면).
    --sx/--sy 는 펼치기 움직임의 출발점 — 각 칸의 가운데에서 첫 화면 가운데까지의 거리다. */
 .hero {
   --r1: 236px;
@@ -163,6 +162,9 @@
 .hl { margin: 0; font-size: clamp(44px, 6vw, 90px); line-height: 1.03; font-weight: 800; letter-spacing: -0.04em; }
 .hl:lang(en) { font-size: clamp(38px, 5vw, 74px); line-height: 1.04; }
 .hl em { font-style: normal; color: var(--acc); }
+.hlBox { display: flex; flex-direction: column; gap: 18px; }
+.sub { margin: 0; max-width: 34em; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; font-weight: 500; color: var(--ink-2); text-wrap: pretty; }
+.sub:lang(ko) { word-break: keep-all; }
 .cta { display: flex; align-items: center; gap: 16px; }
 .note { margin: 0; font-size: 14px; font-weight: 500; color: var(--ink-3); }
 
@@ -278,40 +280,10 @@
   letter-spacing: -0.02em;
 }
 .won { flex: none; font-size: 12.5px; font-weight: 700; color: #3d3f47; font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.hidW,
+.vnNote { margin: 5px 0 0; font-size: 12.5px; line-height: 1.45; color: #4c4e57; }
 .opnW { display: grid; grid-template-rows: 1fr; }
-.hidW > div,
 .opnW > div { min-height: 0; overflow: hidden; }
-.hid { display: flex; align-items: center; gap: 8px; padding-top: 9px; }
-.hid svg { flex: none; width: 11px; height: 11px; color: #55575f; }
-.hid i { display: block; height: 7px; border-radius: 4px; background: rgb(10 10 12 / 0.14); }
-.hid i:nth-of-type(1) { flex: 1.7; }
-.hid i:nth-of-type(2) { flex: 1; }
 .vnOpen { background: rgb(250 250 251 / 0.95); box-shadow: 0 0 0 2px var(--acc), 0 14px 30px -14px rgb(0 0 0 / 0.55); }
-.vnOpen .hidW { grid-template-rows: 0fr; opacity: 0; }
-.opn { padding-top: 10px; }
-.row1 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 750; }
-.row1 em {
-  flex: none;
-  font-style: normal;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--acc);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-.opn time { font-size: 12.5px; font-weight: 700; color: #4c4e57; font-variant-numeric: tabular-nums; }
-.opn s {
-  display: block;
-  margin-top: 5px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: #4c4e57;
-  text-decoration-color: var(--acc);
-  text-decoration-thickness: 2px;
-}
 .tipb { margin-top: 8px; padding: 9px 11px 10px; border-radius: 14px; background: color-mix(in srgb, var(--acc) 10%, #fff); }
 .tipb > span {
   display: flex;
@@ -323,6 +295,8 @@
   letter-spacing: 0.02em;
 }
 .tipb p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.48; font-weight: 600; color: #0a0a0c; text-wrap: balance; }
+.tipb small,
+.tip small { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
 .lab {
   position: absolute;
   z-index: 3;
@@ -369,8 +343,8 @@
 .lockBtns svg { width: 20px; height: 20px; }
 .homeBar { position: absolute; z-index: 2; left: 50%; bottom: 10px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: rgb(255 255 255 / 0.9); }
 
-/* 움직임 — 알림이 차례로 떨어지고, 아일랜드가 '무료로 연 안' 을 알린 뒤 보통 안이 열린다.
-   기본(움직임 줄이기)은 끝 상태: 알림 4개, 보통 안이 열려 있다. */
+/* 움직임 — 알림이 차례로 떨어지고, 아일랜드가 '현지 팁' 을 알린 뒤 첫 장소의 팁이 펼쳐진다.
+   기본(움직임 줄이기)은 끝 상태: 알림 3개, 팁이 펼쳐져 있다. */
 @media (prefers-reduced-motion: no-preference) {
   .pill,
   .lab { animation: fade 0.6s ease 1.2s both; }
@@ -378,9 +352,7 @@
   .vn:nth-child(2) { animation-delay: 1.35s; }
   .vn:nth-child(3) { animation-delay: 1.55s; }
   .vn:nth-child(4) { animation-delay: 1.75s; }
-  .vn:nth-child(5) { animation-delay: 1.95s; }
-  .vnOpen { animation: drop 0.7s cubic-bezier(0.16, 1, 0.3, 1) 1.55s both, ring 0.6s ease 4.55s both; }
-  .vnOpen .hidW { animation: shut 0.45s ease 4.5s both; }
+  .vnOpen { animation: drop 0.7s cubic-bezier(0.16, 1, 0.3, 1) 1.35s both, ring 0.6s ease 4.55s both; }
   .vnOpen .opnW { animation: open 0.8s cubic-bezier(0.16, 1, 0.3, 1) 4.55s both; }
   .island { animation: island 2.4s cubic-bezier(0.32, 0.72, 0, 1) 2.6s both; }
   .act { animation: act 2.4s ease 2.6s both; }
@@ -388,7 +360,6 @@
 @keyframes fade { from { opacity: 0; } }
 @keyframes drop { from { opacity: 0; transform: translateY(-16px) scale(0.98); } }
 @keyframes ring { from { background: rgb(246 246 248 / 0.88); box-shadow: 0 0 0 0 transparent, 0 8px 24px -14px rgb(0 0 0 / 0.45); } }
-@keyframes shut { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
 @keyframes open { from { grid-template-rows: 0fr; opacity: 0; } }
 @keyframes island {
   0% { width: 110px; height: 31px; border-radius: 16px; box-shadow: none; }
@@ -415,7 +386,7 @@
   }
 }
 
-/* 날짜별 가격 막대 칸 — 막대 높이는 값에 비례 ($25 → 96px) */
+/* 전체 일정 값 칸 */
 .tPrice {
   grid-column: 1 / 8;
   grid-row: 3 / 4;
@@ -430,11 +401,7 @@
 }
 .pt { margin: 0; font-size: 25px; line-height: 1.25; font-weight: 800; letter-spacing: -0.035em; text-wrap: balance; }
 .ps { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
-.bars { display: flex; align-items: flex-end; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.bars li { display: flex; flex-direction: column; align-items: center; width: 50px; }
-.bars em { font-style: normal; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.bars i { display: block; width: 100%; margin-top: 6px; border-radius: 10px 10px 5px 5px; background: var(--ink); }
-.bars small { margin-top: 7px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+.tPrice .price { margin: 0; }
 
 /* ── 섹션 ───────────────────────────────────────────── */
 .sh { padding: 88px 6px 26px; scroll-margin-top: 8px; }
@@ -471,7 +438,7 @@
 .h3 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: -0.035em; }
 .tLead p { margin: 10px 0 0; font-size: 16px; line-height: 1.6; color: var(--ink-2); }
 
-/* 예시 칸 — 1일차 안 4개 */
+/* 예시 칸 — 무료 초안의 1일차 */
 .tApp { grid-column: 1 / 8; grid-row: 2 / 4; margin: 0; padding: 22px 24px 18px; }
 .appHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .appHead .chip { margin-right: 8px; vertical-align: 3px; }
@@ -481,7 +448,6 @@
 .ovLine { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; }
 .ovLine rect { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .ovH { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.won2 { font-size: 14px; font-weight: 700; }
 .ovH .chipAcc { margin-left: auto; }
 .ovt { margin: 9px 0 2px; font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
 .rows { list-style: none; margin: 6px 0 0; padding: 0; }
@@ -493,14 +459,7 @@
 .ic svg { width: 24px; height: 24px; }
 .tm { font-size: 12.5px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .pl { margin: 2px 0 0; font-size: 16px; font-weight: 700; letter-spacing: -0.025em; }
-.row s {
-  display: block;
-  margin-top: 5px;
-  font-size: 13.5px;
-  color: var(--ink-3);
-  text-decoration-color: var(--acc);
-  text-decoration-thickness: 2px;
-}
+.nt { margin: 3px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .tip { margin-top: 8px; padding: 10px 12px 11px; border-radius: 16px; background: color-mix(in srgb, var(--acc) 9%, #fff); }
 .tip header {
   display: flex;
@@ -512,20 +471,6 @@
   letter-spacing: 0.02em;
 }
 .tip p { margin: 5px 0 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
-.lks { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
-.lk { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 18px; background: var(--soft); }
-.lk .thumb { width: 44px; height: 44px; border-radius: 12px; }
-.lt { display: flex; align-items: center; gap: 7px; min-width: 0; margin: 0; }
-.lt .chip { background: #fff; }
-/* 잠긴 안 제목은 자르지 않고 줄을 바꾼다 (영어·좁은 화면에서 길다) */
-.lt { flex-wrap: wrap; row-gap: 4px; }
-.lt b { min-width: 0; font-size: 15px; line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; }
-.sk { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
-.sk svg { flex: none; width: 11px; height: 11px; color: var(--ink-3); }
-.sk i { display: block; height: 7px; border-radius: 4px; background: #d9dae0; }
-.sk i:nth-of-type(1) { flex: 1.7; }
-.sk i:nth-of-type(2) { flex: 1; }
-.w3 { font-size: 13px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ── 샘플 구역 스크롤 모션 (써니 2026-11-14) ────────────────
    SamplesMotion.tsx 가 구역에 .mvOn 을 붙이고 칸마다 값을 넣는다. .mvOn 이 없으면(스크립트 전 · 동작 줄이기) 모두 그대로.
@@ -551,86 +496,35 @@
 .mvOn .row .tm { display: inline-block; }
 .mvOn .row .tm, .mvOn .row .pl { opacity: var(--o, 1); translate: calc((1 - var(--e, 1)) * 14px) 0; }
 .mvOn .row .ic, .mvOn .row .thumb { opacity: var(--o, 1); scale: calc(0.7 + 0.3 * var(--e, 1)); }
-.mvOn .row s { text-decoration-color: transparent; }
-.mvOn .row s span {
-  background: linear-gradient(var(--acc), var(--acc)) 0 58% / calc(var(--strike, 1) * 100%) 2px no-repeat;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
 .mvOn .row .tip { transform-origin: 14px 0; opacity: var(--tipE, 1); scale: calc(0.86 + 0.14 * var(--tipE, 1)); }
-.mvOn .lk { opacity: var(--o, 1); translate: calc((1 - var(--e, 1)) * 36px) 0; }
-.mvOn .lk .sk i { transform-origin: left center; scale: var(--e, 1) 1; }
 
 /* ── 가격 ───────────────────────────────────────────── */
 .tPlan { grid-column: span 6; display: flex; flex-direction: column; padding: 34px 36px 36px; overflow: clip; } /* clip: 위와 같은 이유 */
 .tPlan h3 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 20px; font-weight: 700; }
 .price { font-size: 72px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; white-space: nowrap; }
-.price small { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-.price .after { margin-left: 4px; }  /* 한국어: $25부터 */
-.price .before { margin-right: 6px; } /* 영어: from $25 */
-/* 출시 기념가 — 위: 주황 표 + D-day, 가운데: 칸 이름, 아래: 지금 $25부터 → 12월 1일부터 첫날 $40 */
-.planHead { view-timeline-name: --launch; }
 .planName { margin-top: 18px !important; }
-/* 무료 칸 머리 — 옆 칸과 값 자리를 맞춘다: 회색 '가입 없이' 표 · '언제나' · $0 (높이는 출시 기념가 줄과 같다) */
+/* 두 칸 머리를 같은 모양으로 — 위: 표(무료 '가입 없이' · 유료 '카드 결제 준비 중'), 가운데: 칸 이름, 아래: 작은 글 + 값 */
+.tagBar { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 40px; }
 .freeTag {
   display: inline-flex; align-items: center;
   padding: 9px 17px; border-radius: 999px;
   background: var(--soft); color: var(--ink-2);
   font-size: 18px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em;
 }
-.freeNow { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+/* 유료 칸의 '카드 결제 준비 중' — 어두운 칸 위 흰 테두리 표. 주황은 값에만 남긴다 (뮤조 리뷰 2026-12-21) */
+.soonTag {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 16px 8px 13px; border-radius: 999px;
+  border: 1.5px solid rgb(255 255 255 / 0.5); color: #fff;
+  font-size: 17px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em;
+}
+.soonTag svg { width: 16px; height: 16px; flex: none; }
+.priceRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 18px; margin-top: 16px; }
+.freeNow,
+.priceNow { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .freeNow small { font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--ink-3); }
-.launchBar { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.launchBadge {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 9px 17px 9px 13px; border-radius: 999px;
-  background: var(--acc); color: #fff;
-  font-size: 18px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em;
-  box-shadow: 0 8px 22px -8px rgb(214 58 18 / 0.75);
-}
-.launchBadge svg { width: 16px; height: 16px; }
-.launchCount {
-  padding: 8px 14px; border-radius: 999px; border: 1.5px solid rgb(255 255 255 / 0.45);
-  font-size: 17px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: 0;
-}
-.launchPrices { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 18px; margin-top: 16px; }
-.launchNow,
-.launchLater { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.launchNow small,
-.launchLater small { font-size: 15px; font-weight: 700; line-height: 1.2; color: rgb(255 255 255 / 0.7); }
-.launchLater small { max-width: 9.5em; } /* 좁은 화면에서는 두 줄로 */
-/* 주황은 지금 값($25)에 — 손님이 지금 내는 값이 먼저 눈에 들어오게 (써니 2026-11-01). 12월부터 $40 은 흰색 */
-.launchNow small,
-.launchNow .price { color: #ff8a63; }
-.launchLater b {
-  font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: rgb(255 255 255 / 0.88);
-  padding-bottom: 4px; /* $25 와 바닥을 맞춘다 */
-}
-.launchArrow { align-self: flex-end; margin-bottom: 18px; color: rgb(255 255 255 / 0.45); }
-.launchArrow svg { display: block; width: 46px; height: 18px; }
-/* 칸이 화면에 들어올 때 차례로: 12월부터 $40 이 먼저 → 화살표 → 지금 $25 가 떠오르고 → 출시 기념가 표 · D-day 가 톡.
-   스크롤 연동을 못 하는 브라우저와 '움직임 줄이기' 에서는 처음부터 끝 상태(전부 보임) */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .launchLater,
-    .launchArrow,
-    .launchNow,
-    .launchBadge,
-    .launchCount { animation-timeline: --launch; animation-fill-mode: both; animation-duration: auto; }
-    .launchLater { animation-name: launchFade; animation-range: cover 2% cover 12%; animation-timing-function: ease-out; }
-    .launchArrow { animation-name: launchDraw; animation-range: cover 10% cover 17%; animation-timing-function: ease-out; }
-    .launchNow { animation-name: launchRise; animation-range: cover 15% cover 25%; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-    .launchBadge { animation-name: launchPop; animation-range: cover 23% cover 30%; animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
-    .launchCount { animation-name: launchPop; animation-range: cover 27% cover 34%; animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
-  }
-}
-@keyframes launchFade { from { opacity: 0; transform: translateY(10px); } }
-@keyframes launchDraw { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes launchRise { from { opacity: 0; transform: translateY(22px) scale(0.92); } }
-@keyframes launchPop { from { opacity: 0; transform: scale(0.5); } }
-.ladder { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
-.ladder li { padding: 6px 12px; border-radius: 999px; background: rgb(255 255 255 / 0.12); font-size: 14px; font-weight: 700; }
-.pnote { margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: rgb(255 255 255 / 0.78); }
+.priceNow small { font-size: 15px; font-weight: 700; line-height: 1.2; color: #ff8a63; }
+.priceNow .price { color: #ff8a63; }
 .checks { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 11px; }
 .checks li { display: flex; gap: 12px; font-size: 16px; line-height: 1.5; }
 .checks svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--acc); }
@@ -661,8 +555,6 @@
 /* 좁은 데스크톱: 결과 칸이 좁아져 팁·제목이 줄을 더 쓰므로 첫 화면 줄을 키운다 */
 @media (min-width: 1001px) and (max-width: 1279px) {
   .hero { --r1: 246px; --r2: 246px; --r3: 218px; }
-  .bars li { width: 44px; }
-  .bars { gap: 8px; }
 }
 @media (min-width: 1001px) and (max-width: 1130px) {
   .hero { --r1: 276px; --r2: 276px; --r3: 240px; }
@@ -697,8 +589,6 @@
   .lockBtns span { width: 44px; height: 44px; }
   .lab { bottom: 36px; }
   .tPrice { grid-template-columns: 1fr; gap: 20px; padding: 24px 22px; }
-  .bars { justify-content: space-between; }
-  .bars li { width: auto; flex: 1; }
   .s2,
   .s3,
   .s4 { grid-column: 1 / -1; min-height: 220px; }
@@ -709,17 +599,11 @@
   .row .thumb,
   .ic { width: 40px; height: 40px; border-radius: 12px; }
   .ic svg { width: 20px; height: 20px; }
-  .lk { grid-template-columns: 40px minmax(0, 1fr); gap: 10px; }
-  .lk .thumb { width: 40px; height: 40px; }
-  .w3 { grid-column: 2; margin-top: -2px; }
   .tPlan,
   .tAsk { padding: 30px 22px; }
   .price { font-size: 60px; }
-  .launchLater b { font-size: 44px; }
-  .launchPrices { column-gap: 12px; }
-  .launchBadge { font-size: 16px; padding: 8px 15px 8px 12px; }
-  .launchCount { font-size: 15px; }
-  .launchArrow svg { width: 34px; }
+  .priceRow { column-gap: 12px; }
+  .soonTag { font-size: 15px; padding: 7px 14px 7px 11px; }
   .tAsk { flex-direction: column; align-items: flex-start; }
   .foot { flex-direction: column; align-items: flex-start; }
 }

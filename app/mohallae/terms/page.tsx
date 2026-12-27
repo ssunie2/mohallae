@@ -3,24 +3,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "../mohallae.module.css";
 import { CONTACT_EMAIL, langFrom, withLang, type Lang, type Pair } from "../content";
+import { FULL_PLAN_PRICE } from "@/lib/orders";
 import SubHeader from "../_components/SubHeader";
 import { Footer } from "../_components/MoreSections";
 
 /**
  * 이용약관 — 새 디자인 (/mohallae/terms, 써니 2026-12-05 "예전 디자인 남은 거 모두").
  *
- * 예전 화면(app/terms)의 글을 **한 글자도 바꾸지 않고** 옮겼다. 바꾼 것은 모양뿐이다 (개인정보 처리방침과 같은 방식).
- * 예전 화면의 t({ ko, en }) 자리가 여기서는 pick({ ko, en }) 이다 — 두 파일을 나란히 놓고 대조할 수 있다.
- * 옛 주소 /terms 는 next.config.ts 에서 이리로 보낸다.
- *
- * ⚠️ 1장의 "전체 일정은 $25" 는 예전 상품 기준이다. 날마다 결제하는 새 방식에 맞춰 고치는 건 글을 바꾸는 일이라
- * 이번 범위가 아니다 — 취소·환불 규정(feat/refund-policy)과 같이 고친다.
+ * 예전 화면(app/terms)의 글을 옮겼다. 예전 화면의 t({ ko, en }) 자리가 여기서는 pick({ ko, en }) 이다.
+ * 글이 다른 곳은 하나 — 3장 첫 줄. 유료 일정에 실제로 있는 것(미리 예약해야 하는지 표시)만 말한다 (2026-12-27).
+ * 옛 주소 /terms 는 next.config.ts 에서 이리로 보낸다. 값은 lib/orders.ts 의 FULL_PLAN_PRICE.
  */
 
 // TODO(출시 전): 사업자등록이 끝나면 상호·대표자·사업자등록번호·주소를 채운다.
 // 연락 메일은 개인정보 처리방침·취소·환불 규정과 같은 하나(content.ts 의 CONTACT_EMAIL) — 바꿀 때 한 곳만 고친다
 const CONTACT = CONTACT_EMAIL;
-const UPDATED = "19 September 2026";
+const UPDATED = "27 December 2026";
 
 const TITLE: Pair<string> = { ko: "이용약관", en: "Terms of Service" };
 const DESCRIPTION: Pair<string> = {
@@ -76,8 +74,8 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
           <h2 className={h2Cls}>{pick({ ko: "1. 저희가 파는 것", en: "1. What we sell" })}</h2>
           <p className={bodyCls}>
             {pick({
-              ko: "손님이 알려주신 답을 바탕으로 프로그램이 자동 생성한 여행 정보 문서입니다. 무료 초안은 값이 없고, 전체 일정은 $25입니다. 문서는 링크로 받아보십니다.",
-              en: "A travel information document our program writes from the answers you give us. The free draft costs nothing; the full plan is $25. You receive it as a link.",
+              ko: `손님이 알려주신 답을 바탕으로 프로그램이 자동 생성한 여행 정보 문서입니다. 무료 초안은 값이 없고, 전체 일정은 ${FULL_PLAN_PRICE}입니다. 문서는 링크로 받아보십니다.`,
+              en: `A travel information document our program writes from the answers you give us. The free draft costs nothing; the full plan is ${FULL_PLAN_PRICE}. You receive it as a link.`,
             })}
           </p>
           <p className={bodyCls}>
@@ -111,8 +109,8 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
           <ul>
             <Item>
               {pick({
-                ko: "숙소·교통·식당·입장권을 손님 대신 잡아드리지 않습니다. 무엇을 언제 어떻게 잡으시면 되는지 알려드릴 뿐입니다",
-                en: "We do not take a place to stay, a seat, a table or a ticket for you. We tell you what to get, when, and how",
+                ko: "숙소·교통·식당·입장권을 손님 대신 잡아드리지 않습니다. 전체 일정에 미리 예약해야 하는 곳을 표시해 드릴 뿐입니다",
+                en: "We do not take a place to stay, a seat, a table or a ticket for you. The full plan only marks which stops you need to book ahead",
               })}
             </Item>
             <Item>{pick({ ko: "손님을 대신해 어떤 계약도 맺지 않습니다", en: "We do not enter into any contract for you" })}</Item>

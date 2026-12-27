@@ -66,7 +66,7 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/mo
 
   const trip = draft.itinerary;
 
-  // 랜딩의 샘플 카드로 들어온 남의 초안인지. 그렇다면 '무료 초안'·링크 보관·$25 버튼 대신
+  // 랜딩의 샘플 카드로 들어온 남의 초안인지. 그렇다면 '무료 초안'·링크 보관·유료 버튼 대신
   // '샘플 초안' 표시와 '무료 초안 받기'(내 여행으로)를 보여 준다 — 남의 여행으로 신청이 들어가지 않게.
   const isSample = samples.items.some((s) => s.id === draft.id);
 

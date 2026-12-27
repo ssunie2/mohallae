@@ -11,8 +11,7 @@ import styles from "../landing.module.css";
  *   카드마다 흐르는 빠르기(data-depth)가 달라 서로 다른 거리에 떠 있는 것처럼 보인다.
  *   나란히 있는 카드는 왼쪽부터 차례로 들어온다 — 한 덩어리로 같이 움직이지 않게.
  * - 1일차 예시 칸: 3번 '초안이 써지듯'.
- *   테두리가 그려지고 '무료로 연 안' 표가 튀어나온 뒤, 정거장 → 흔한 계획에 빨간 줄 → 현지 팁 순서로 한 줄씩 적힌다.
- *   잠긴 안 셋은 옆에서 미끄러져 들어온다.
+ *   테두리가 그려지고 '무료 초안' 표가 튀어나온 뒤, 장소 → 현지 팁 순서로 한 줄씩 적힌다.
  *
  * 내릴 때도 올릴 때도 같은 규칙이고, 화면 가운데에서는 모두 제 모습이다.
  * 이 스크립트가 .mvOn 을 붙여야 규칙이 켜진다 — 스크립트가 돌기 전 · '동작 줄이기' 를 켠 기기에서는 아무것도 안 움직이고 그대로 보인다.
@@ -25,7 +24,7 @@ const backOut = (t: number) => {
   return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
 };
 const set = (el: HTMLElement, k: string, v: number) => el.style.setProperty(k, v.toFixed(4));
-const VARS = ["--e", "--d", "--o", "--c", "--depth", "--draw", "--box", "--pop", "--strike", "--tipE"];
+const VARS = ["--e", "--d", "--o", "--c", "--depth", "--draw", "--box", "--pop", "--tipE"];
 
 export default function SamplesMotion() {
   useEffect(() => {
@@ -40,8 +39,7 @@ export default function SamplesMotion() {
     const rect = ov?.querySelector("rect") ?? null;
     const texts = q('[data-w="text"]');
     const rows = q('[data-w="row"]');
-    const lks = q('[data-w="lk"]');
-    const all = [...cards, ...texts, ...rows, ...lks, ...(ov ? [ov] : [])];
+    const all = [...cards, ...texts, ...rows, ...(ov ? [ov] : [])];
 
     // 원래 자리(움직임이 더해지기 전)의 위치. offsetTop 은 translate/scale 을 무시한다 —
     // 움직이는 중의 위치로 재면 움직임이 다시 진행 정도를 바꿔 떨린다
@@ -113,14 +111,7 @@ export default function SamplesMotion() {
         set(row, "--e", a);
         set(row, "--o", a);
         set(row, "--d", d);
-        set(row, "--strike", outCubic(clamp((p - 0.3) / 0.35)));
         set(row, "--tipE", backOut(clamp((p - 0.55) / 0.45)));
-      }
-      for (const l of lks) {
-        const { p, d } = edge(l, 0.3, 0.16);
-        set(l, "--e", outCubic(p));
-        set(l, "--o", clamp(p * 1.6));
-        set(l, "--d", d);
       }
     };
 

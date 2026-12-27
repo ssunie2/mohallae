@@ -1,7 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 import type { Metadata } from "next";
 import styles from "../mohallae.module.css";
-import { CONTACT_EMAIL, langFrom, plans, type Lang } from "../content";
+import { CONTACT_EMAIL, langFrom, type Lang } from "../content";
+import { FULL_PLAN_PRICE } from "@/lib/orders";
 import SubHeader from "../_components/SubHeader";
 import { Footer } from "../_components/MoreSections";
 import type { Block, RefundText } from "./text";
@@ -14,18 +15,18 @@ import en from "./text-en";
  * **글은 text-ko.ts · text-en.ts 에 있다** — 써니가 직접 고칠 수 있게 화면 코드와 나눴다 (써니 2026-11-20).
  * 이 파일은 그 글을 읽어서 그리기만 한다.
  *
- * 예전 화면(app/refund, 뮤조 2026-09-19)은 '전체 일정 하나에 $25' 기준이라, 지금 상품(원하는 날만 열기)에 맞게 다시 썼다.
+ * 2026-12-27 파는 것이 '전체 일정 하나'(값은 lib/orders.ts 의 FULL_PLAN_PRICE)로 정해져서, 날짜별로 팔 때의 말만 고쳤다.
+ * 예전 화면(app/refund)의 '아직 열어 보지 않으셨으면 7일 안에 전액'은 3절에 살렸다.
  * 예전 주소 /refund 는 next.config.ts 에서 이 화면으로 보낸다.
  *
  * 정한 것 (써니 2026-11-20)
- * - 결제하면 고른 날이 **바로 열린다** → 열린 날은 단순 변심 환불 없음.
- *   법이 이걸 인정해 주는 조건: 결제 전에 알리고(동의 체크) + 맛보기를 준다(무료 첫날) — 전자상거래법 제17조 2항 5호·6항.
- *   결제 기능을 만들 때 **동의 체크 · 동의한 시각 · 열린 시각**을 저장한다. 분쟁 때 우리가 증명해야 한다 (제17조 5항).
+ * - 결제하면 전체 일정을 **바로 열어 볼 수 있다** → 손님이 연 뒤에는 단순 변심 환불 없음 (열기 전에는 7일 안에 전액).
+ *   법이 이걸 인정해 주는 조건: 결제 전에 알리고(동의 체크) + 맛보기를 준다(무료 초안) — 전자상거래법 제17조 2항 5호·6항.
+ *   결제 기능을 만들 때 **동의 체크 · 동의한 시각 · 손님이 처음 연 시각**을 저장한다. 분쟁 때 우리가 증명해야 한다 (제17조 5항).
  * - 우리 잘못이면 다시 만들기나 전액 환불 중 손님이 고른다. 기한은 법 그대로(받은 날부터 3개월, 안 날부터 30일 — 제17조 3항).
  *   예전 '출발일까지'는 법보다 짧아서 뺐다. 법보다 손님에게 불리한 약속은 효력이 없다 (제35조).
  * - 환불은 요청한 날부터 3영업일 안에 결제 취소 (제18조). 예전 '3영업일 안에 답'은 고쳤다.
- * - 연락 메일은 새 도메인 메일 (content.ts 의 CONTACT_EMAIL). 2026-12-06 써니 결정으로 가짜 주소인 채로 먼저 올린다
- *   (예전 환불 화면도 같은 가짜 주소였다). **결제를 열기 전에는 반드시 진짜 주소로 바꾼다.**
+ * - 연락 메일은 content.ts 의 CONTACT_EMAIL.
  *
  * 2026-11-21 더한 것 (써니 "넣어야 할 거랑 꼭 있어야 할 것들 다 넣어서") — 모두 법이 미리 알리라고 한 것
  * - 2절 결제할 때: 결제 전 확인(제7조) · 동의 · 주문 내용 메일(제13조 2항 서면 교부, 제14조 청약 확인) · 기록(제17조 5항)
@@ -34,9 +35,9 @@ import en from "./text-en";
  * - 9절 분쟁 처리 기관 — 1372 소비자상담센터 · 콘텐츠분쟁조정위원회 (제13조 2항 9호)
  *
  * ⚠️ 결제 기능을 만들 때 이 규정이 약속한 것 — 이게 없으면 규정이 효력을 잃는다 (유료 판매를 열기 전 필수)
- *   1. 결제 전 확인 화면: 고른 날 · 금액을 보여 주고 고치기 · 그만두기
+ *   1. 결제 전 확인 화면: 전체 일정 · 금액을 보여 주고 고치기 · 그만두기
  *   2. 결제 버튼 바로 위 환불 안내 + 동의 체크 (체크 안 하면 결제 안 됨)
- *   3. 동의한 시각 · 날마다 열린 시각을 DB 에 저장 → 개인정보 처리방침에도 이 기록을 적는다
+ *   3. 동의한 시각 · 손님이 전체 일정을 처음 연 시각을 DB 에 저장 → 개인정보 처리방침에도 이 기록을 적는다
  *   4. 결제 확인 메일: 주문 내용 + 사업자 정보(상호·대표자·주소·전화) + 이 규정. 지금 사이트에는 메일 보내는 기능이 없다
  *   5. 결제 화면에도 미성년자 안내 한 줄
  *   6. 환불 요청을 받으면 3영업일 안에 결제 취소 (늦으면 연 15% 지연배상금)
@@ -61,18 +62,7 @@ export default async function RefundPage({ searchParams }: PageProps<"/mohallae/
         {CONTACT_EMAIL}
       </a>
     ),
-    // 한 줄에 하나씩 (써니 2026-11-20 "점 기준으로 밑줄로 내려줘").
-    // 첫 줄은 값($…) 바로 앞에 priceNote 를 넣는다: '첫 번째 날 $25' → '첫 번째 날(하루 값) $25'
-    "{가격}": plans.days.ladder[lang].map((line, i) => {
-      const at = line.indexOf(" $");
-      const text = i === 0 && t.priceNote && at > 0 ? `${line.slice(0, at)}${t.priceNote}${line.slice(at)}` : line;
-      return (
-        <Fragment key={i}>
-          {i > 0 && <br />}
-          {text}
-        </Fragment>
-      );
-    }),
+    "{가격}": FULL_PLAN_PRICE,
   };
   const say = (s: string) => <Inline text={s} fill={fill} />;
 

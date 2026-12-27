@@ -5,27 +5,26 @@ import type { RefundText } from "./text";
  * 한국어 글과 절(section)의 순서 · id 를 똑같이 맞춰 주세요.
  *
  *   "글" → 문단 · ["글", "글"] → 점 목록 · { note: "글" } → 회색 상자
- *   **굵게** · \n → 줄 바꿈 · {메일} → 연락 메일 · {가격} → 하루 값(한 줄에 하나씩)
+ *   **굵게** · \n → 줄 바꿈 · {메일} → 연락 메일 · {가격} → 전체 일정의 값
  *   '.' 으로 끝난 문장 뒤는 저절로 줄이 바뀝니다
  */
 const en: RefundText = {
-  updated: "21 November 2026",
+  updated: "27 December 2026",
   title: "Cancellations & Refunds",
   description: "When you get your money back, and when you don't. If we got it wrong, we make it right.",
   intro:
-    "In one line:\nLook at the free first day before you pay. Once a day is open, changing your mind is not a reason for a refund. If we got it wrong, we make it right.",
+    "In one line:\nLook at the free draft before you pay. Once you open the full plan, changing your mind is not a reason for a refund. If we got it wrong, we make it right.",
 
   sections: [
     {
       id: "what",
       title: "1. What you're buying",
       body: [
-        "A travel information document our program writes from your answers. Nothing ships to you; you open it at a link. Each day has several plans, and you open only the days you choose.",
-        "**Price per day**\n**{가격}**",
+        "A travel information document our program writes from your answers. Nothing ships to you; you open it at a link. Your whole trip is in one document.",
+        "It costs **{가격}**, however long your trip is.",
         [
-          "As soon as your payment goes through, the days you chose open.",
-          "Before you pay, you can see one Day 1 plan in full, free, so you know what you are getting first.",
-          "You can also buy just one day first.",
+          "As soon as your payment goes through, you can open the full plan.",
+          "Before you pay, you can see the whole free draft, so you know what kind of document you are getting.",
         ],
       ],
     },
@@ -34,10 +33,10 @@ const en: RefundText = {
       title: "2. When you pay",
       body: [
         [
-          "**You check once more before paying**\nBefore you pay, we show you the days you chose and the total again. You can change them or stop there.",
+          "**You check once more before paying**\nBefore you pay, we show you your full plan order and the total again. You can change it or stop there.",
           "**You agree first**\nRight above the pay button you will see the refund notice (section 5), and you tick a box to agree before you can pay.",
-          "**We email you the order**\nWhen payment is done, we send the order (the days you chose, the amount, the time) and this policy to the email you paid with.",
-          "**We keep a record**\nWe record when you agreed and when each day opened. We use it only to check the facts if we ever disagree about a refund.",
+          "**We email you the order**\nWhen payment is done, we send the order (the full plan, the amount, the time) and this policy to the email you paid with.",
+          "**We keep a record**\nWe record when you agreed and when you opened the full plan. We use it only to check the facts if we ever disagree about a refund.",
         ],
       ],
     },
@@ -46,7 +45,8 @@ const en: RefundText = {
       title: "3. When you get all of it back",
       body: [
         [
-          "**Your payment went through but your days did not open**\nIf the document never got made, or will not open, you get all of it back.",
+          "**You have not opened the full plan yet**\nTell us within 7 days of paying and you get all of it back. We will not ask why.",
+          "**Your payment went through but the full plan did not open**\nIf the document never got made, or will not open, you get all of it back.",
           "**You were charged twice for the same order**\nWe refund the extra charge in full.",
         ],
       ],
@@ -69,14 +69,14 @@ const en: RefundText = {
       id: "none",
       title: "5. When we can't refund",
       body: [
-        "An open day is delivered in full the moment it opens. There is nothing to hand back, so these are not refundable.",
+        "The full plan is delivered in full the moment you open it. There is nothing to hand back, so once you have opened it, these are not reasons for a refund.",
         [
-          "You saw an open day and changed your mind",
+          "You saw the full plan and changed your mind",
           "Your trip changed and you are not coming\nThe document was already written",
           "A place we named has closed, changed its price, or its transport changed\nThat is not something we control",
         ],
         {
-          note: "**We tell you this before you pay.** Once a day is open, you cannot cancel the purchase just because you changed your mind. This appears right above the pay button, and you tick a box to agree before you can pay.",
+          note: "**We tell you this before you pay.** Once you open the full plan, you cannot cancel the purchase just because you changed your mind. This appears right above the pay button, and you tick a box to agree before you can pay.",
         },
       ],
     },

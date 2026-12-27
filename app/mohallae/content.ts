@@ -1,9 +1,10 @@
 /**
- * 새 랜딩(/mohallae)에 나가는 글. 기준은 캔버스의 **시안 21-5**(결과 미리보기 + 날짜별 가격 막대, 2026-10-20 써니 결정)와
- * 기획 문서 '모할래 새 흐름 기획' — 날마다 안 3–5개, 첫날 안 하나는 무료로 전부, 원하는 날만 날짜별 값으로 연다.
+ * 새 랜딩(/mohallae)에 나가는 글. 화면 틀은 캔버스의 **시안 21-5**(결과 미리보기)이고,
+ * 파는 것은 **여행 전체 일정 하나**다 (써니 2026-12-27). 값은 lib/orders.ts 의 FULL_PLAN_PRICE.
  *
- * - 첫 화면 잠금화면과 '1일차 · 안 4개' 칸의 안·정거장·팁은 **예시다**(화면에 '예시' 를 붙인다). 실제 가게 이름은 없다.
- *   정거장 팁의 역 이름(서울숲역 수인분당선, 뚝섬유원지역 7호선)은 실제 노선 그대로다.
+ * - **실제로 만들어지는 것만 약속한다.** 무료 초안은 lib/types.ts 의 FreeItinerary, 전체 일정은 FullItinerary 와
+ *   lib/prompt.ts 의 fullItinerarySchema 에 있는 칸이 기준이다. 있어도 되고 없어도 되는 칸(사진 명소 등)은 약속하지 않는다.
+ * - 첫 화면 잠금화면과 '1일차' 칸의 장소·팁은 **예시다**(화면에 '예시' 를 붙인다). 실제 가게 이름은 없다.
  * - 샘플 4개는 실제로 폼을 거쳐 만든 초안이다. 카드를 누르면 그 초안이 열리므로 글은 초안 내용과 같게 둔다.
  * - 고쳐 쓰기 띠(corrections)는 랜딩에서는 빠졌지만, 입력 흐름의 기다리는 화면(PlanFlow)이 계속 쓴다.
  * - 규칙 3장(법적 경계): 우리는 알려주기만 하고 예약은 손님이 한다.
@@ -13,6 +14,7 @@
  * 영어로 바뀐다(EN | 한국어 단추). 아무것도 안 붙이면 LANG 을 따른다.
  */
 import { LANG } from "@/lib/copy";
+import { FULL_PLAN_PRICE, PAID_ORDERS_OPEN } from "@/lib/orders";
 import type { Slot } from "./photo-ledger";
 
 export type Lang = "ko" | "en";
@@ -35,142 +37,108 @@ export const nav = {
   how: { ko: "이용 방법", en: "How it works" },
   samples: { ko: "샘플", en: "Samples" },
   faq: { ko: "자주 묻는 것", en: "FAQ" },
-  cta: { ko: "무료 초안 받기", en: "Get your free draft" },
+  cta: { ko: "무료로 내 일정 받기", en: "Get my free itinerary" },
   langLabel: { ko: "언어", en: "Language" },
 };
 
 /** 제목 한 줄 = 조각 여러 개. em 조각만 강조색 (시안 21-5: '아는 사람') */
 export type HeadlineLine = { text: string; em?: boolean }[];
 
+/**
+ * 탭 제목 · 검색 설명 · 링크 미리보기 카드 (써니 2026-12-16). page.tsx 의 generateMetadata 가 보는 언어(?lang=)에 맞춰 꺼낸다.
+ * 설명에 '자동으로' 를 넣는다 — 사람이 상담하는 것처럼 읽히면 규칙 3장 1번 법적 경계 6과 부딪힌다.
+ */
+export const meta = {
+  title: {
+    ko: "mohallae — 한국에 아는 사람 있는 것처럼 여행하세요",
+    en: "mohallae — Plan Korea like you know someone who lives here",
+  },
+  description: {
+    ko: "질문 몇 개에 답하면 서울 여행 일정을 날짜별로 자동으로 만들어 드려요. 여행 전체의 초안은 무료, 가입 없음.",
+    en: "Answer a few questions and get a day-by-day Seoul itinerary, made automatically. The draft of your whole trip is free, no sign-up.",
+  },
+};
 export const hero = {
   // 한국어는 시안 그대로 세 줄. 영어는 길어서 줄을 달리 끊고 글자를 조금 줄인다.
   headline: {
     ko: [[{ text: "한국에 " }, { text: "아는 사람", em: true }], [{ text: "있는 것처럼" }], [{ text: "여행하세요." }]],
     en: [[{ text: "Plan Korea like" }], [{ text: "you " }, { text: "know someone", em: true }], [{ text: "who lives here." }]],
   } as Pair<HeadlineLine[]>,
+  // 제목 바로 아래 한 줄 — 처음 온 사람이 '무엇을 받는 곳인지' 바로 알게 (써니 2026-12-16).
+  // '자동으로' 를 넣어 사람이 상담하지 않는다는 것도 드러낸다 (규칙 3장 1번 법적 경계 6).
+  sub: {
+    ko: "질문 몇 개에 답하면 서울 여행 일정을 날짜별로 자동으로 만들어 드려요. 무료 초안에는 하루 세 곳과 현지 팁 하나, 예상 총액이 들어 있어요.",
+    en: "Answer a few questions and get a day-by-day Seoul itinerary, made automatically. The free draft has three stops a day, one local tip and a cost estimate.",
+  },
   note: {
-    ko: "가입 없음 · 첫날 안 하나는 전부 무료",
-    en: "No sign-up · One Day 1 plan free, in full",
+    ko: "가입 없음 · 2분 · 여행 전체 초안 무료",
+    en: "No sign-up · 2 min · Free draft of your whole trip",
   },
 };
 
 /**
- * '1일차 · 안 4개' — 첫 화면 잠금화면과 샘플 아래 예시 칸이 같이 쓴다. **예시다.**
- * 네 안은 예산 단계(고른 예산 ± 한 단계)와 프로그램이 정한 차이(밤 산책)로 갈린다 — 기획 문서 그대로.
- * open: 무료로 연 안. 나머지는 제목·예산만 보이고 자세한 칸은 회색 줄이다(결제 전엔 내용이 없다는 원칙).
+ * 1일차 예시 — 첫 화면 잠금화면과 샘플 아래 예시 칸이 같이 쓴다. **예시다.**
+ * 실제 무료 초안의 하루와 같은 모양이다: 주제 하나, 장소 셋(아침·오후·저녁), 앞 장소에서 걸리는 시간, 팁은 하나.
  */
 export const dayOne = {
   date: { ko: "10월 24일 금요일", en: "Friday, October 24" },
   day: { ko: "1일차", en: "Day 1" },
-  count: { ko: "1일차 · 안 4개", en: "Day 1 · 4 plans" },
-  pill: { ko: "안 4개 · 하나를 눌러 무료로 열어 보세요", en: "4 plans · Tap one to open it free" },
-  opened: { ko: "무료로 연 안", en: "Opened free" },
+  theme: { ko: "성수 카페와 한강 노을", en: "Seongsu cafés, riverside sunset" },
+  free: { ko: "무료 초안", en: "Free draft" },
   now: { ko: "지금", en: "now" },
-  caption: { ko: "초안 결과 화면 예시", en: "Sample result screen" },
+  caption: { ko: "무료 초안 예시", en: "Sample free draft" },
   sample: { ko: "예시", en: "Sample" },
-  freeOne: { ko: "첫날 하나는 무료", en: "One Day 1 plan is free" },
-  locked: { ko: "잠김", en: "Locked" },
   screenLabel: {
-    ko: "초안 결과 화면 예시. 1일차 안 4개 가운데 보통 예산 안 '성수 카페와 서울숲 노을'을 무료로 연 모습이고, 나머지 3개는 잠겨 있다. 연 안의 첫 팁: 주말 오후엔 줄이 길어요, 오전에 먼저 들르고 오후엔 골목 안쪽 카페로 가세요.",
-    en: "Sample result screen: four plans for Day 1. The standard-budget plan, 'Seongsu cafés, Seoul Forest sunset', is opened free and the other three stay locked. Its first tip: weekend afternoons mean long lines, so go in the morning and try the cafés deeper in the alleys later.",
+    ko: "무료 초안 예시. 1일차 '성수 카페와 한강 노을': 11시 성수동 카페 골목, 15시 서울숲, 17시 뚝섬 한강공원. 현지 팁 하나가 성수동에 붙어 있다: 카페는 오전에 먼저 들르세요.",
+    en: "Sample free draft. Day 1, 'Seongsu cafés, riverside sunset': Seongsu café alleys at 11:00, Seoul Forest at 15:00, Ttukseom Hangang Park at 17:00. One local tip sits under Seongsu: do the cafés in the morning.",
   },
-  variants: [
-    {
-      tier: { ko: "아끼는", en: "Budget" },
-      title: { ko: "북촌 골목과 광장시장", en: "Bukchon lanes & Gwangjang Market" },
-      cost: { ko: "1인 약 4만 원", en: "~₩40K pp" },
-      photo: "example.bukchon",
+  // 초안의 팁은 여행 전체에 하나다. 첫 장소에 붙는다
+  tip: {
+    highlight: { ko: "카페는 오전에 먼저 들르세요.", en: "Do the cafés in the morning." },
+    pitfall: {
+      ko: "주말 오후에 유명한 카페 한 곳만 노리면 줄이 길어요.",
+      en: "Weekend afternoons mean long lines at the famous ones.",
     },
-    {
-      tier: { ko: "보통", en: "Standard" },
-      title: { ko: "성수 카페와 서울숲 노을", en: "Seongsu cafés, Seoul Forest sunset" },
-      cost: { ko: "1인 약 9만 원", en: "~₩90K pp" },
-      photo: "example.seongsu",
-      open: true,
-    },
-    {
-      tier: { ko: "여유", en: "Comfort" },
-      title: { ko: "여의도 한강과 남산 야경", en: "Yeouido riverside, Namsan at night" },
-      cost: { ko: "1인 약 15만 원", en: "~₩150K pp" },
-      photo: "example.hanRiver",
-    },
-    {
-      tier: { ko: "밤 산책", en: "Night walk" },
-      title: { ko: "을지로 골목과 오래된 술집", en: "Euljiro alleys & old pubs" },
-      cost: { ko: "1인 약 8만 원", en: "~₩80K pp" },
-      photo: "example.euljiro",
-    },
-  ] as {
-    tier: Pair<string>;
-    title: Pair<string>;
-    cost: Pair<string>;
-    /** 예시 칸에 붙는 작은 사진의 자리 (사진 대장 photo-ledger.ts) */
-    photo: Slot;
-    open?: boolean;
-  }[],
-  // 무료로 연 안(성수)의 정거장. 첫 정거장만 흔한 계획에 줄을 긋는다.
+    insider: { ko: "오후에 간다면 골목 안쪽 카페로 가세요.", en: "Going later? Try the cafés deeper in the alleys." },
+  },
   stops: [
     {
       time: "11:00",
       place: { ko: "성수동 카페 골목", en: "Seongsu café alleys" },
-      plan: { ko: "유명 카페 한 곳에서 오래 줄을 선다.", en: "Queue for ages at one famous café." },
-      tip: {
-        ko: "주말 오후엔 줄이 길어요. 오전에 먼저 들르고, 오후엔 골목 안쪽 카페로 가세요.",
-        en: "Weekend afternoons mean long lines. Go in the morning, then try the cafés deeper in the alleys.",
-      },
-      // 첫 화면 잠금화면의 알림은 좁아서 영어는 앞 문장만 줄여 쓴다 (한국어는 한 줄에 들어간다)
-      tipShort: {
-        ko: "주말 오후엔 줄이 길어요. 오전에 먼저 들르고, 오후엔 골목 안쪽 카페로 가세요.",
-        en: "Long lines on weekend afternoons — go in the morning.",
-      },
+      note: { ko: "붉은 벽돌 공장을 고친 카페 구경", en: "Cafés in converted red-brick factories" },
       icon: "photo",
     },
     {
       time: "15:00",
       place: { ko: "서울숲", en: "Seoul Forest" },
-      tip: {
-        ko: "서울숲역(수인분당선)에서 내리면 가까워요.",
-        en: "Seoul Forest Station (Suin–Bundang Line) is the closest stop.",
-      },
+      note: { ko: "나무 그늘을 따라 느긋하게 산책", en: "An easy walk under the trees" },
+      travel: { ko: "도보 약 15분", en: "about 15 min walk" },
       icon: "tree",
     },
     {
-      time: "17:30",
-      place: { ko: "뚝섬 한강공원 노을", en: "Sunset at Ttukseom Hangang Park" },
-      tip: {
-        ko: "뚝섬유원지역(7호선)에서 내리면 공원이 바로 앞이에요. 해 지기 30분 전에 도착하세요.",
-        en: "Ttukseom Resort Station (Line 7) opens right onto the park. Get there 30 minutes before sunset.",
-      },
+      time: "17:00",
+      place: { ko: "뚝섬 한강공원", en: "Ttukseom Hangang Park" },
+      note: { ko: "강가에 앉아 노을 보기", en: "Sunset from the riverside" },
+      travel: { ko: "지하철로 약 30분", en: "about 30 min by subway" },
       icon: "sunset",
     },
   ] as {
     time: string;
     place: Pair<string>;
-    plan?: Pair<string>;
-    tip: Pair<string>;
-    tipShort?: Pair<string>;
+    note: Pair<string>;
+    /** 앞 장소에서 여기까지. 그날 첫 장소에는 없다 */
+    travel?: Pair<string>;
     icon: "photo" | "tree" | "sunset";
   }[],
 };
 
-/** 첫 화면 아래 칸 — 날짜별 가격 막대 (21-6 에서 가져옴, 기획 문서의 가격). 막대 높이는 값에 비례한다 */
-export const dayPrice = {
-  title: { ko: "같이 열수록 하루 값이 내려가요", en: "Open more days, pay less per day" },
+/** 첫 화면 아래 칸 — 전체 일정의 값 하나 */
+export const priceTile = {
+  title: { ko: "전체 일정, 값은 하나", en: "The full plan, one price" },
   sub: {
-    ko: ["4일 모두 열면 $70 ·", "하루씩 따로 열 때보다 $30 아껴요"],
-    en: ["All 4 days: $70 ·", "$30 less than one at a time"],
+    ko: "모든 장소의 현지 팁과 추천 장소, 비용 정리까지. 여행이 며칠이든 같아요.",
+    en: "Tips at every stop, places to stay and eat, and a cost breakdown. The same however long your trip is.",
   },
-  label: {
-    ko: "하루 값: 첫 번째 날 25달러, 두 번째부터 네 번째 날 15달러, 다섯 번째 날부터 10달러",
-    en: "Price per day: $25 for the first day, $15 for the 2nd to 4th, $10 from the 5th on",
-  },
-  bars: [
-    { price: "$25", height: 96, label: { ko: "첫 번째", en: "1st" } },
-    { price: "$15", height: 58, label: { ko: "2번째", en: "2nd" } },
-    { price: "$15", height: 58, label: { ko: "3번째", en: "3rd" } },
-    { price: "$15", height: 58, label: { ko: "4번째", en: "4th" } },
-    { price: "$10", height: 38, label: { ko: "5번째~", en: "5th+" } },
-  ],
 };
 
 export const tipLabel: Pair<string> = { ko: "현지 팁", en: "LOCAL TIP" };
@@ -238,8 +206,8 @@ export const samples = {
   // 기존 랜딩 첫 화면의 설명 문장. 새 첫 화면(시안 ②)에는 이 문장 자리가 없어 여기로 옮겼다.
   leadTitle: { ko: "가이드북에 없는 팁 하나", en: "One tip a guidebook won't give you" },
   lead: {
-    ko: "여행 정보를 알려주시면 날마다 안을 3–5개 만들어 드려요. 첫날 안 하나는 무료로 전부 볼 수 있어요.",
-    en: "Tell us about your trip and we'll make 3–5 plans for each day. One Day 1 plan is free to see in full.",
+    ko: "여행 정보를 알려주시면 여행 전체의 초안을 날짜별로 만들어 드려요. 하루 세 곳, 현지 팁 하나가 무료예요.",
+    en: "Tell us about your trip and we'll draft all of it, day by day. Three stops a day and one local tip, free.",
   },
   // 기존 랜딩 SAMPLES 와 같은 네 개. 실제로 폼을 거쳐 만들어 저장된 초안이다.
   // 사진: 사진 대장의 자리(서울 사진 20장 중 하나).
@@ -296,91 +264,84 @@ export const steps: { tag: Pair<string>; title: Pair<string>; body: Pair<string>
   },
   {
     tag: { ko: "바로", en: "Right away" },
-    title: { ko: "날마다 안을 받으세요", en: "Get plans for every day" },
+    title: { ko: "무료 초안을 받으세요", en: "Get your free draft" },
     body: {
-      ko: "날마다 안 3–5개를 카드로 비교하고, 첫날 안 하나는 무료로 전부 열어 보세요.",
-      en: "Compare 3–5 plans for each day as cards, and open one Day 1 plan in full, free.",
+      ko: "여행 전체의 날짜별 초안이 화면에 바로 나와요. 하루 세 곳과 이동 시간, 현지 팁 하나가 들어 있어요.",
+      en: "A day-by-day draft of your whole trip, right on the screen: three stops a day, rough travel times and one local tip.",
     },
   },
   {
-    tag: { ko: "$25부터", en: "From $25" },
-    title: { ko: "원하는 날만 여세요", en: "Open only the days you want" },
+    // 카드 결제를 열면(lib/orders.ts) 표가 저절로 값으로 바뀐다 (뮤조 리뷰 2026-12-21)
+    tag: PAID_ORDERS_OPEN ? { ko: FULL_PLAN_PRICE, en: FULL_PLAN_PRICE } : { ko: "결제 준비 중", en: "Coming soon" },
+    title: { ko: "전체 일정으로 채우세요", en: "Fill it in with the full plan" },
     body: {
-      ko: "같이 열수록 하루 값이 내려가요. 고른 날의 안이 전부 열려요.",
-      en: "The more days you open together, the less each one costs. Every plan for those days opens up.",
+      ko: `초안의 여행을 자세히 채운 전체 일정은 ${FULL_PLAN_PRICE}예요. 모든 장소에 현지 팁이 붙어요.`,
+      en: `The full plan is the detailed version of your draft, for ${FULL_PLAN_PRICE}. Every stop comes with local tips.`,
     },
   },
 ];
 
 /**
- * 무료 vs 원하는 날만 열기 (기획 문서의 가격: 첫 번째 날 $25 · 2–4번째 $15 · 5번째부터 $10).
- * 다크패턴 금지 — 할인은 진짜(따로 열면 하루 $25)이고, 미리 체크·카운트다운은 없다.
- * 규칙 3장 — 예약은 손님이 한다. 우리가 여는 것은 안(정보)뿐이다.
+ * 무료 초안 vs 전체 일정. 항목은 실제로 만들어지는 칸(lib/types.ts)과 하나씩 맞는다.
+ * 다크패턴 금지 — 값은 하나고, 미리 체크·카운트다운은 없다.
+ * 규칙 3장 — 예약은 손님이 한다. 우리가 파는 것은 문서(정보)뿐이다.
  */
 export const plans = {
-  heading: { ko: "무료로 보고, 원하는 날만 열어요", en: "See it free. Open only the days you want." },
+  heading: {
+    ko: `초안은 무료, 전체 일정은 ${FULL_PLAN_PRICE}`,
+    en: `The draft is free. The full plan is ${FULL_PLAN_PRICE}.`,
+  },
   free: {
-    name: { ko: "무료", en: "Free" },
+    name: { ko: "무료 초안", en: "Free draft" },
     price: "$0",
-    // 두 칸의 값을 같은 자리에 맞추려고, 옆 칸의 '출시 기념가' 줄·'지금' 글자와 같은 높이로 둔다
+    // 두 칸의 값을 같은 자리에 맞추려고, 옆 칸의 '카드 결제 준비 중' 표 · 작은 글과 같은 높이로 둔다
     tag: { ko: "가입 없이", en: "No sign-up" },
     always: { ko: "언제나", en: "Always" },
     items: {
       ko: [
-        "날마다 안 3–5개 요약 — 제목, 예산, 대략적인 동선",
-        "첫날 안 하나는 팁, 식당, 숙소, 비용까지 전부",
-        "숙소 추천 1곳",
+        "여행 전체의 날짜별 초안 — 하루 세 곳, 아침·오후·저녁",
+        "장소 사이의 대략적인 이동 시간",
+        "여행 전체에서 현지 팁 하나",
+        "숙소 한 곳과 식당 한 곳의 이름",
+        "예상 총액",
       ],
       en: [
-        "A summary of 3–5 plans for each day — title, budget, rough route",
-        "One Day 1 plan in full — tips, restaurants, where to stay, costs",
-        "One place-to-stay suggestion",
+        "A draft of your whole trip, day by day — three stops a day, morning to evening",
+        "Rough travel times between stops",
+        "One local tip for the trip",
+        "The name of one place to stay and one place to eat",
+        "An estimated total cost",
       ],
     },
   },
-  days: {
-    name: { ko: "원하는 날만 열기", en: "Open the days you want" },
-    price: "$25",
-    from: { ko: "부터", en: "from" },
+  full: {
+    name: { ko: "전체 일정", en: "Full plan" },
+    // 칸 머리의 작은 글 — 무료 칸의 '언제나' 자리
+    anyLength: { ko: "여행이 며칠이든", en: "However long your trip is" },
     /**
-     * 출시 기념가 (써니 2026-11-01, 안 3). 지금 값에 줄을 긋지 않고, 언제부터 얼마로 오르는지를 알린다.
-     * **알린 날에 실제로 올려야 한다** — 오르지 않을 값을 예고하면 거짓 표시가 된다(표시광고법).
-     * 그날(ends, 서울 0시)이 되면 화면에서 출시 기념가 표시가 저절로 사라진다 — 그때 위 price·ladder 를 새 값으로 바꾼다.
-     * 날짜·값(12월 1일, 첫날 $40)은 써니가 정하기 전 예시값이다 — 정해지면 여기 한 곳만 고친다.
-     * 남은 날(D-30)은 진짜 날짜로 센다. 날짜를 미루며 계속 '곧 오른다'고 하면 거짓 시간제한이 된다.
+     * 카드 결제(PG)를 아직 열지 않아서 다는 표 (뮤조 리뷰 2026-12-21). 일정은 준비됐고, 막힌 건 결제뿐이다.
+     * 손님이 결과 화면에서 누르고 나서야 막히지 않게 첫 화면에서 먼저 알린다. 결제를 열면(lib/orders.ts) 표는 저절로 빠진다.
      */
-    launch: {
-      ends: "2026-12-01",
-      badge: { ko: "출시 기념가", en: "Launch price" },
-      now: { ko: "지금", en: "Now, from" },
-      later: { ko: "12월 1일부터 첫날", en: "1st day from Dec 1" },
-      laterPrice: "$40",
-    },
-    ladder: {
-      ko: ["첫 번째 날 $25", "2–4번째 날 $15", "5번째 날부터 $10"],
-      en: ["1st day $25", "2nd–4th day $15", "5th day on $10"],
-    },
-    example: {
-      ko: "4일 모두 열면 $70 · 하루씩 따로 열 때보다 $30 아껴요",
-      en: "All 4 days: $70 · $30 less than opening them one at a time",
-    },
+    soon: { ko: "카드 결제 준비 중", en: "Card payment coming soon" },
     items: {
       ko: [
-        "고른 날의 안 전부 — 모든 정거장 팁, 식당, 비용",
-        "숙소 추천 4곳 전부",
-        "마음에 드는 안이 없으면 그날 안 2개 더",
-        "내 스케줄 만들기와 포스터",
+        "날마다 덜 헤매는 동선 — 왜 이 순서인지, 다음 장소까지 어떻게 가는지",
+        "모든 장소의 현지 팁 — 꼭 할 것, 피할 것, 미리 예약해야 하는지",
+        "숙소·식당·카페 다섯 곳씩, 고른 이유까지",
+        "숙소·식사·교통·체험으로 나눈 비용과, 같은 돈을 더 잘 쓰는 방법",
+        "날씨에 맞는 옷차림과 챙길 것",
       ],
       en: [
-        "Every plan for the days you open — tips at every stop, restaurants, costs",
-        "All 4 place-to-stay suggestions",
-        "Not feeling any of them? 2 more plans for that day",
-        "Build your own schedule, plus a poster",
+        "A route for each day — why it runs in that order, and how to get to the next stop",
+        "Local tips at every stop — what to do, what to avoid, whether to book ahead",
+        "Five places to stay, five to eat and five cafés, with the reason for each",
+        "Costs split into stay, food, transport and activities, plus ways to get more for the same money",
+        "What to wear for the weather, and what to pack",
       ],
     },
     how: {
-      ko: "무료 결과 화면에서 날을 골라 열 수 있어요. 여행 시작 전까지 날을 더 열면 할인이 이어져요.",
-      en: "Pick the days to open right from your free results. Open more days before your trip starts and the discount carries on.",
+      ko: "프로그램이 자동으로 만드는 여행 정보 문서예요. 무료 초안을 먼저 보고 정하세요. 예약은 직접 하시면 돼요.",
+      en: "A travel information document, made automatically. See your free draft first, then decide. You do the booking yourself.",
     },
   },
 };
@@ -401,10 +362,5 @@ export const footer = {
   refund: { ko: "취소·환불", en: "Refunds" },
 };
 
-/**
- * 손님이 메일을 보낼 주소 — 개인정보 처리방침 · 취소·환불 규정이 같이 쓴다.
- * TODO(출시 전): 새 도메인 메일로 바꾼다 (써니 2026-11-20 "새 도메인 메일로"). 지금은 가짜 주소라 메일이 도착하지 않는다.
- * 2026-12-06 써니 결정: 예전 환불 화면도 같은 가짜 주소였으니 새 환불 화면을 먼저 올린다.
- * **결제를 열기 전에는 반드시 진짜 주소로 바꾼다** — 그 전까지 환불 요청 메일은 아무 데도 안 간다.
- */
-export const CONTACT_EMAIL = "hello@example.com";
+/** 손님이 메일을 보낼 주소 — 개인정보 처리방침 · 이용약관 · 취소·환불 규정이 같이 쓴다. */
+export const CONTACT_EMAIL = "hello@mohallae.com";

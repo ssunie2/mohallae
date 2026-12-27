@@ -3,6 +3,7 @@ import Link from "next/link";
 import styles from "../landing.module.css";
 import { dayOne, nav, planHref, samples, tipLabel, type Lang } from "../content";
 import { photo } from "../photos";
+import { draftCopy } from "../plan/[id]/copy";
 import SamplesMotion from "./SamplesMotion";
 
 const CARD_CLASS = [styles.s1, styles.s2, styles.s3, styles.s4];
@@ -18,7 +19,7 @@ const CARD_SIZES = [
 /**
  * 두 번째 섹션 — "초안은 이렇게 생겼습니다" (시안 21-5 배치).
  * 위: 실제 샘플 초안 4개. 누르면 그 초안이 새 결과 화면(/mohallae/plan/[id])으로 열린다.
- * 아래 왼쪽: '1일차 · 안 4개' 예시 — 무료로 연 안 하나는 정거장·팁까지, 나머지 셋은 요약과 회색 줄만.
+ * 아래 왼쪽: 무료 초안의 1일차 예시 — 장소 셋과 팁 하나.
  * 아래 오른쪽: 네 번째 샘플 사진과 안내 칸.
  */
 export default function Samples({ lang }: { lang: Lang }) {
@@ -78,13 +79,6 @@ export default function Samples({ lang }: { lang: Lang }) {
   );
 }
 
-const Lock = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <rect x="2" y="5.2" width="8" height="5.8" rx="1.4" fill="currentColor" />
-    <path d="M3.8 5.2V3.9a2.2 2.2 0 0 1 4.4 0v1.3" fill="none" stroke="currentColor" strokeWidth="1.4" />
-  </svg>
-);
-
 const STOP_ICONS = {
   tree: (
     <svg viewBox="0 0 24 24">
@@ -100,22 +94,16 @@ const STOP_ICONS = {
   ),
 };
 
-/** 예시 칸의 작은 사진. 장식이라 alt 는 비운다 (안 제목이 바로 옆에 있다) */
-function Thumb({ slot, lang, size }: { slot: (typeof dayOne.variants)[number]["photo"]; lang: Lang; size: string }) {
-  const p = photo(slot, lang);
-  return <Image src={p.src} alt="" fill sizes={size} style={p.position ? { objectPosition: p.position } : undefined} />;
-}
-
-/** 예시 칸 — 1일차 안 4개. 무료로 연 안(보통)은 정거장·팁까지, 잠긴 셋은 제목·예산과 회색 줄만 */
+/** 예시 칸 — 무료 초안의 하루. 장소 셋, 이동 시간, 첫 장소에 현지 팁 하나 */
 function DayExample({ lang }: { lang: Lang }) {
-  const open = dayOne.variants.find((v) => v.open)!;
-  const locked = dayOne.variants.filter((v) => !v.open);
+  // 작은 사진은 장식이라 alt 를 비운다 (장소 이름이 바로 옆에 있다)
+  const thumb = photo("example.seongsu", lang);
   return (
     <figure className={`${styles.t} ${styles.tApp}`}>
       <figcaption className={styles.appHead} data-w="text">
         <span>
           <span className={styles.chip}>{dayOne.sample[lang]}</span>
-          <b>{dayOne.count[lang]}</b>
+          <b>{dayOne.day[lang]}</b>
         </span>
       </figcaption>
 
@@ -125,17 +113,16 @@ function DayExample({ lang }: { lang: Lang }) {
           <rect x="0.75" y="0.75" rx="19.25" pathLength={100} strokeDasharray="100 100" />
         </svg>
         <div className={styles.ovH}>
-          <span className={styles.chip} data-w="text">{open.tier[lang]}</span>
-          <span className={styles.won2} data-w="text">{open.cost[lang]}</span>
-          <span className={`${styles.chip} ${styles.chipAcc}`}>{dayOne.opened[lang]}</span>
+          <span className={styles.chip} data-w="text">{dayOne.date[lang]}</span>
+          <span className={`${styles.chip} ${styles.chipAcc}`}>{dayOne.free[lang]}</span>
         </div>
-        <p className={styles.ovt} data-w="text">{open.title[lang]}</p>
+        <p className={styles.ovt} data-w="text">{dayOne.theme[lang]}</p>
         <ol className={styles.rows}>
-          {dayOne.stops.map((stop) => (
+          {dayOne.stops.map((stop, i) => (
             <li key={stop.time} className={styles.row} data-w="row">
               {stop.icon === "photo" ? (
                 <span className={styles.thumb}>
-                  <Thumb slot={open.photo} lang={lang} size="52px" />
+                  <Image src={thumb.src} alt="" fill sizes="52px" style={thumb.position ? { objectPosition: thumb.position } : undefined} />
                 </span>
               ) : (
                 <span className={styles.ic} aria-hidden="true">
@@ -143,48 +130,31 @@ function DayExample({ lang }: { lang: Lang }) {
                 </span>
               )}
               <div>
-                <span className={styles.tm}>{stop.time}</span>
+                <span className={styles.tm}>
+                  {stop.time}
+                  {stop.travel && ` · ${stop.travel[lang]}`}
+                </span>
                 <p className={styles.pl}>{stop.place[lang]}</p>
-                {/* 안쪽 span: 모션이 켜지면 빨간 줄을 이 span 의 배경으로 그어 나간다 */}
-                {stop.plan && (
-                  <s>
-                    <span>{stop.plan[lang]}</span>
-                  </s>
+                <p className={styles.nt}>{stop.note[lang]}</p>
+                {i === 0 && (
+                  <div className={styles.tip}>
+                    <header>
+                      <span>{tipLabel[lang]}</span>
+                    </header>
+                    <p>{dayOne.tip.highlight[lang]}</p>
+                    <small>
+                      <b>{draftCopy.avoid[lang]}:</b> {dayOne.tip.pitfall[lang]}
+                    </small>
+                    <small>
+                      <b>{draftCopy.insider[lang]}:</b> {dayOne.tip.insider[lang]}
+                    </small>
+                  </div>
                 )}
-                <div className={styles.tip}>
-                  <header>
-                    <span>{tipLabel[lang]}</span>
-                  </header>
-                  <p>{stop.tip[lang]}</p>
-                </div>
               </div>
             </li>
           ))}
         </ol>
       </div>
-
-      <ul className={styles.lks}>
-        {locked.map((v) => (
-          <li key={v.title.ko} className={styles.lk} data-w="lk">
-            <span className={styles.thumb}>
-              <Thumb slot={v.photo} lang={lang} size="44px" />
-            </span>
-            <div>
-              <p className={styles.lt}>
-                <span className={styles.chip}>{v.tier[lang]}</span>
-                <b>{v.title[lang]}</b>
-              </p>
-              <div className={styles.sk}>
-                <Lock />
-                <span className="sr-only">{dayOne.locked[lang]}</span>
-                <i aria-hidden="true" />
-                <i aria-hidden="true" />
-              </div>
-            </div>
-            <span className={styles.w3}>{v.cost[lang]}</span>
-          </li>
-        ))}
-      </ul>
     </figure>
   );
 }
