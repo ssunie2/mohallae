@@ -1,8 +1,10 @@
 /**
  * 사업자 정보 — 꼬리말 · 무료 초안 · 이용약관 10장 · 개인정보 처리방침 8장이 전부 여기서 가져다 쓴다.
  *
- * **아직 없는 값은 빈 글자("")로 둔다.** 빈 값은 이름표까지 통째로 화면에 나오지 않는다.
- * 값이 생기면 아래 따옴표 안만 채우면 네 곳에 같이 나온다.
+ * **빈 값은 이름표까지 통째로 화면에 나오지 않는다.** 값을 채우면 네 곳에 같이 나온다.
+ * 주소와 전화번호는 **코드·커밋·PR 에 적지 않는다.** 저장소가 공개라 한 번 적으면 지워도 기록에 남는다.
+ * 환경변수 BUSINESS_ADDRESS, BUSINESS_PHONE 에 넣는다 (Vercel, 로컬은 .env.local). 바꾼 뒤에는 다시 배포해야 나온다.
+ * 환경변수는 서버에서만 읽힌다 — 이 파일을 "use client" 화면에서 부르면 두 값이 비어 보인다.
  * 이메일은 app/mohallae/content.ts 의 CONTACT_EMAIL 을 같이 쓴다.
  *
  * 근거: 전자상거래법 제10조 제1항, 같은 법 시행규칙 제7조.
@@ -12,10 +14,8 @@ export const BUSINESS = {
   /** 영어 철자를 받은 적이 없다. 지어내지 않고 영어 화면에서도 그대로 쓴다 */
   representative: "정선경",
   registrationNumber: "724-01-04152",
-  /** 사업장 주소 */
-  address: "",
-  /** 전화번호 */
-  phone: "",
+  address: process.env.BUSINESS_ADDRESS ?? "",
+  phone: process.env.BUSINESS_PHONE ?? "",
   /** 통신판매업 신고번호. 채우면 공정거래위원회 확인 링크도 같이 나온다 */
   mailOrderNumber: "",
   hosting: "Vercel Inc.",

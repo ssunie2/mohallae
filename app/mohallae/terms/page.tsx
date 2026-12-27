@@ -211,7 +211,7 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
           <h2 className={h2Cls}>{pick({ ko: "8. 책임의 한계", en: "8. Limits" })}</h2>
           <p className={bodyCls}>
             {pick({
-              ko: "저희 책임은 손님이 저희에게 치르신 금액을 넘지 않습니다. 여행 중에 일어나는 일 — 문 닫은 가게, 놓친 차편, 날씨 — 에 대해서는 책임지지 않습니다. 저희가 만든 문서의 잘못으로 생긴 일은 위 환불 규정에 따릅니다.",
+              ko: "저희 책임은 손님이 저희에게 치르신 금액을 넘지 않습니다. 여행 중에 일어나는 일 — 문 닫은 가게, 놓친 차편, 날씨 — 에 대해서는 책임지지 않습니다. 저희가 만든 문서의 잘못으로 생긴 일은 취소·환불 규정에 따릅니다.",
               en: "Our liability does not exceed what you paid us. We are not responsible for what happens on your trip — a closed shop, a missed train, the weather. Where our document itself was wrong, the refund rules apply.",
             })}
           </p>

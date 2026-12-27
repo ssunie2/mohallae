@@ -11,7 +11,7 @@ import { Footer } from "../_components/MoreSections";
  * 개인정보 처리방침 — 새 디자인 (/mohallae/privacy).
  *
  * 예전 화면(app/privacy)의 글을 **한 글자도 바꾸지 않고** 옮겼다. 바꾼 것은 모양뿐이다.
- * 다른 곳은 하나 — 8장 연락처에 개인정보 보호책임자와 사업자 정보를 채웠다 (2026-12-27).
+ * 다른 곳은 하나 — 8장 연락처에 개인정보 보호 담당과 사업자 정보를 채웠다 (2026-12-27).
  * 예전 화면의 t({ ko, en }) 자리가 여기서는 pick({ ko, en }) 이다 — 순서도 같아서 두 파일을 나란히 놓고 대조할 수 있다.
  * 법적 문장을 고칠 일이 생기면 예전 화면이 남아 있는 동안은 두 파일을 같이 고친다.
  *
@@ -306,7 +306,7 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
 
             <Section id="contact" lang={lang}>
               <p className="mt-4">
-                {pick({ ko: "개인정보 보호책임자", en: "Privacy officer" })}: {BUSINESS.representative} — {mail}
+                {pick({ ko: "개인정보 보호 담당", en: "Privacy contact" })}: {BUSINESS.name[lang]} — {mail}
               </p>
               <BusinessInfo lang={lang} className="mt-4 flex-col" />
               <p className="mt-4">
