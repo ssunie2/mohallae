@@ -42,7 +42,7 @@ const FAQ: Pair<[string, string][]> = {
     ["예약도 대신 해주시나요?",
      "아니요. 저희는 계획을 세우고 예약은 손님이 하십니다. 대신 전체 일정에는 미리 예약해야 하는 곳을 장소마다 표시해 드립니다."],
     ["전체 일정에는 무엇이 더 들어가나요?",
-     "모든 정거장마다 팁이 하나씩 붙고, 숙소·식당·카페 다섯 곳씩을 고른 이유까지 적습니다. 비용을 항목별로 나누고, 동선과 시간을 계산해 드립니다."],
+     "모든 정거장마다 팁이 하나씩 붙고, 숙소 다섯 곳과 식당 다섯 곳을 고른 이유까지 적습니다. 비용을 항목별로 나누고, 동선과 시간을 계산해 드립니다."],
     ["한국어를 못해도 괜찮나요?",
      "네. 문서는 고르신 언어로 나갑니다."],
     // 바꾼 답 (2026-10): 새 입력 흐름은 서울만 연다. 예전 답은 '열다섯 곳 중 여러 곳'
@@ -60,7 +60,7 @@ const FAQ: Pair<[string, string][]> = {
     ["Will you book things for me?",
      "No. We plan; you book. The full plan marks which stops you need to book ahead."],
     ["What else is in the full plan?",
-     "A tip at every stop, five places to stay, five to eat and five cafés with the reasons we picked them, costs broken down, and the route and timing worked out."],
+     "A tip at every stop, five places to stay and five to eat with the reasons we picked them, costs broken down, and the route and timing worked out."],
     ["Do I need to speak Korean?",
      "No. Your plan comes in the language you choose."],
     // 바꾼 답 (2026-10): 위와 같음
