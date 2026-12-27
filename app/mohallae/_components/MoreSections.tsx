@@ -1,7 +1,7 @@
 import Link from "next/link";
 import base from "../mohallae.module.css";
 import styles from "../landing.module.css";
-import { PAID_ORDERS_OPEN } from "@/lib/orders";
+import { FULL_PLAN_PRICE, PAID_ORDERS_OPEN } from "@/lib/orders";
 import { ask, footer, nav, planHref, plans, steps, withLang, type Lang } from "../content";
 import Wordmark from "./Wordmark";
 
@@ -11,9 +11,9 @@ const Check = () => (
   </svg>
 );
 
-/** 무료 vs 원하는 날만 열기 (시안 21-5). 값은 기획 문서 그대로 — 첫 번째 날 $25 · 2–4번째 $15 · 5번째부터 $10 */
+/** 무료 초안 vs 전체 일정 (시안 21-5). 값은 lib/orders.ts */
 export function Plans({ lang }: { lang: Lang }) {
-  const { free, days } = plans;
+  const { free, full } = plans;
   return (
     <section aria-labelledby="plans-heading" className={styles.wrap}>
       <div className={styles.sh}>
@@ -52,14 +52,8 @@ export function Plans({ lang }: { lang: Lang }) {
         </article>
         <article className={`${styles.t} ${styles.tInk} ${styles.tPlan}`}>
           <PaidHead lang={lang} />
-          <ul className={styles.ladder}>
-            {days.ladder[lang].map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ul>
-          <p className={styles.pnote}>{days.example[lang]}</p>
           <ul className={styles.checks}>
-            {days.items[lang].map((item) => (
+            {full.items[lang].map((item) => (
               <li key={item}>
                 <Check />
                 {item}
@@ -67,7 +61,7 @@ export function Plans({ lang }: { lang: Lang }) {
             ))}
           </ul>
           <div className={styles.pfoot}>
-            <p>{days.how[lang]}</p>
+            <p>{full.how[lang]}</p>
           </div>
         </article>
       </div>
@@ -76,12 +70,11 @@ export function Plans({ lang }: { lang: Lang }) {
 }
 
 /**
- * '원하는 날만 열기' 칸 머리 — 옆 무료 칸과 같은 모양: 표 · 칸 이름 · 작은 글 · 값.
+ * '전체 일정' 칸 머리 — 옆 무료 칸과 같은 모양: 표 · 칸 이름 · 작은 글 · 값.
  * 카드 결제를 아직 열지 않아 '카드 결제 준비 중' 표를 단다 (뮤조 리뷰 2026-12-21). 결제를 열면(PAID_ORDERS_OPEN) 표는 저절로 빠진다.
- * 예전의 출시 기념가(D-day · 12월부터 오르는 값)는 뺐다 — content.ts 의 plans.days.soon 설명 참고.
  */
 function PaidHead({ lang }: { lang: Lang }) {
-  const { days } = plans;
+  const { full } = plans;
   return (
     <div>
       <p className={styles.tagBar}>
@@ -91,18 +84,15 @@ function PaidHead({ lang }: { lang: Lang }) {
               <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
               <path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            {days.soon[lang]}
+            {full.soon[lang]}
           </span>
         )}
       </p>
-      <h3 className={styles.planName}>{days.name[lang]}</h3>
+      <h3 className={styles.planName}>{full.name[lang]}</h3>
       <div className={styles.priceRow}>
         <p className={styles.priceNow}>
-          <small>{days.perDay[lang]}</small>
-          <span className={styles.price}>
-            {days.price}
-            {lang === "ko" && <small className={styles.after}>{days.from.ko}</small>}
-          </span>
+          <small>{full.anyLength[lang]}</small>
+          <span className={styles.price}>{FULL_PLAN_PRICE}</span>
         </p>
       </div>
     </div>

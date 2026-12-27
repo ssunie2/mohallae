@@ -21,10 +21,7 @@ export const SLOTS = [
   "samples.s2", // 샘플 카드 2 — 친구들끼리 · 서울 3일 (첫날 홍대·연남)
   "samples.s3", // 샘플 카드 3 — 아이와 함께 · 서울 4일
   "samples.s4", // 샘플 카드 4 — 부모님과 함께 · 서울 4일 (둘째 날 북촌·삼청동)
-  "example.bukchon", // 예시 칸 — '북촌 골목과 광장시장' 안의 작은 사진
-  "example.seongsu", // 예시 칸 — 무료로 연 '성수 카페와 서울숲 노을' 안, 첫 정거장 사진
-  "example.hanRiver", // 예시 칸 — '여의도 한강과 남산 야경' 안의 작은 사진
-  "example.euljiro", // 예시 칸 — '을지로 골목과 오래된 술집' 안의 작은 사진
+  "example.seongsu", // 예시 칸 — 1일차 첫 장소(성수)의 작은 사진
   "meta.og", // 링크 미리보기 카드(카톡·왓츠앱 등에 주소를 보낼 때 뜨는 사진, 1200×630) — 화면에는 안 그려진다
 ] as const;
 
@@ -72,7 +69,7 @@ export const SEOUL_PHOTOS: LedgerPhoto[] = [
     id: "bukchon-lane",
     area: "북촌·삼청동",
     alt: { ko: "북촌 한옥 지붕 사이로 내려가는 골목", en: "A downhill lane between hanok roofs in Bukchon" },
-    slot: "example.bukchon",
+    slot: null,
   },
   {
     id: "samcheong-wall",
@@ -104,7 +101,7 @@ export const SEOUL_PHOTOS: LedgerPhoto[] = [
     id: "euljiro-alley",
     area: "을지로·동대문",
     alt: { ko: "불이 켜진 저녁 을지로 골목", en: "An Euljiro alley lit up in the evening" },
-    slot: "example.euljiro",
+    slot: null,
   },
   {
     id: "heunginjimun-night",
@@ -157,7 +154,7 @@ export const SEOUL_PHOTOS: LedgerPhoto[] = [
     id: "banpo-fountain",
     area: "한강",
     alt: { ko: "밤의 반포대교 무지개분수", en: "The Banpo Bridge rainbow fountain at night" },
-    slot: "example.hanRiver",
+    slot: null,
   },
   {
     id: "ttukseom-bike",

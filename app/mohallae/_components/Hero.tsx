@@ -2,16 +2,18 @@ import Image from "next/image";
 import Link from "next/link";
 import base from "../mohallae.module.css";
 import styles from "../landing.module.css";
-import { commonPlan, dayOne, dayPrice, footer, hero, nav, planHref, tipLabel, withLang, type Lang } from "../content";
+import { FULL_PLAN_PRICE } from "@/lib/orders";
+import { dayOne, footer, hero, nav, planHref, priceTile, tipLabel, withLang, type Lang } from "../content";
 import { photo } from "../photos";
+import { draftCopy } from "../plan/[id]/copy";
 import Wordmark from "./Wordmark";
 
 /**
- * 첫 화면 — 시안 21-5 '결과 미리보기' + 날짜별 가격 막대 (2026-10-20 써니 결정).
+ * 첫 화면 — 시안 21-5 '결과 미리보기' (2026-10-20 써니 결정).
  *
- * 벤토 세 칸: 왼쪽 위 제목 · 버튼, 왼쪽 아래 날짜별 가격 막대, 오른쪽에 초안 결과 화면을 잠금 화면처럼 보여준다.
- * 잠금 화면에는 1일차 안 4개가 알림으로 오고, 그중 '보통' 안 하나만 무료로 열려 팁이 보인다(예시).
- * 움직임은 전부 CSS(landing.module.css) — 넓은 화면에서 칸이 펼쳐지고, 알림이 떨어지고, 아일랜드가 알린 뒤 안이 열린다.
+ * 벤토 세 칸: 왼쪽 위 제목 · 버튼, 왼쪽 아래 전체 일정의 값, 오른쪽에 초안 결과 화면을 잠금 화면처럼 보여준다.
+ * 잠금 화면에는 1일차 장소 셋이 알림으로 오고, 첫 장소에 현지 팁 하나가 펼쳐진다(예시) — 실제 무료 초안의 하루와 같은 모양.
+ * 움직임은 전부 CSS(landing.module.css) — 넓은 화면에서 칸이 펼쳐지고, 알림이 떨어지고, 아일랜드가 알린 뒤 팁이 펼쳐진다.
  */
 export default function Hero({ lang }: { lang: Lang }) {
   return (
@@ -67,22 +69,14 @@ export default function Hero({ lang }: { lang: Lang }) {
         </div>
 
         <ResultPreview lang={lang} />
-        <DayPrice lang={lang} />
+        <PriceTile lang={lang} />
       </div>
     </header>
   );
 }
 
-const Lock = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <rect x="2" y="5.2" width="8" height="5.8" rx="1.4" fill="currentColor" />
-    <path d="M3.8 5.2V3.9a2.2 2.2 0 0 1 4.4 0v1.3" fill="none" stroke="currentColor" strokeWidth="1.4" />
-  </svg>
-);
-
 /** 초안 결과 화면을 잠금 화면처럼 — 예시. 화면 낭독기에는 칸 전체를 한 문장(screenLabel)으로 읽어 준다 */
 function ResultPreview({ lang }: { lang: Lang }) {
-  const first = dayOne.stops[0];
   // 잠금화면 배경 — 사진 대장에서 이 자리에 정한 사진 (칸 전체를 한 문장으로 읽어 주므로 사진 alt 는 비운다)
   const wall = photo("hero.lock", lang);
   return (
@@ -117,8 +111,8 @@ function ResultPreview({ lang }: { lang: Lang }) {
       <span className={styles.island} aria-hidden="true">
         <span className={styles.act}>
           <span>
-            <b>{dayOne.opened[lang]}</b>
-            <em>{dayOne.variants.find((v) => v.open)?.title[lang]}</em>
+            <b>{tipLabel[lang]}</b>
+            <em>{dayOne.stops[0].place[lang]}</em>
           </span>
           <span className={styles.now}>{dayOne.now[lang]}</span>
         </span>
@@ -129,42 +123,28 @@ function ResultPreview({ lang }: { lang: Lang }) {
       </div>
       <div className={styles.stack} aria-hidden="true">
         <span className={styles.pill}>
-          {dayOne.pill[lang]}
+          {dayOne.theme[lang]}
         </span>
-        {dayOne.variants.map((v) => (
-          <div key={v.title.ko} className={`${styles.vn} ${v.open ? styles.vnOpen : ""}`}>
+        {dayOne.stops.map((stop, i) => (
+          <div key={stop.time} className={`${styles.vn} ${i === 0 ? styles.vnOpen : ""}`}>
             <header>
-              <span className={styles.bud}>{v.tier[lang]}</span>
-              <b>{v.title[lang]}</b>
-              <span className={styles.won}>{v.cost[lang]}</span>
+              <span className={styles.bud}>{stop.time}</span>
+              <b>{stop.place[lang]}</b>
+              {stop.travel && <span className={styles.won}>{stop.travel[lang]}</span>}
             </header>
-            <div className={styles.hidW}>
-              <div>
-                <div className={styles.hid}>
-                  <Lock />
-                  <i />
-                  <i />
-                </div>
-              </div>
-            </div>
-            {v.open && first.plan && (
+            <p className={styles.vnNote}>{stop.note[lang]}</p>
+            {i === 0 && (
               <div className={styles.opnW}>
                 <div>
-                  <div className={styles.opn}>
-                    <p className={styles.row1}>
-                      <em>{dayOne.opened[lang]}</em>
-                      <time>{first.time}</time>
-                      {first.place[lang]}
-                    </p>
-                    <s>
-                      {commonPlan[lang]}: {first.plan[lang]}
-                    </s>
-                    <div className={styles.tipb}>
-                      <span>
-                        {tipLabel[lang]}
-                      </span>
-                      <p>{(first.tipShort ?? first.tip)[lang]}</p>
-                    </div>
+                  <div className={styles.tipb}>
+                    <span>{tipLabel[lang]}</span>
+                    <p>{dayOne.tip.highlight[lang]}</p>
+                    <small>
+                      <b>{draftCopy.avoid[lang]}:</b> {dayOne.tip.pitfall[lang]}
+                    </small>
+                    <small>
+                      <b>{draftCopy.insider[lang]}:</b> {dayOne.tip.insider[lang]}
+                    </small>
                   </div>
                 </div>
               </div>
@@ -204,25 +184,15 @@ function ResultPreview({ lang }: { lang: Lang }) {
   );
 }
 
-/** 날짜별 가격 막대 — 같이 열수록 하루 값이 내려간다 */
-function DayPrice({ lang }: { lang: Lang }) {
+/** 전체 일정의 값 하나 */
+function PriceTile({ lang }: { lang: Lang }) {
   return (
     <div className={`${styles.t} ${styles.tPrice}`}>
       <div>
-        <p className={styles.pt}>{dayPrice.title[lang]}</p>
-        <p className={styles.ps}>
-          <span className={styles.nw}>{dayPrice.sub[lang][0]}</span> <span className={styles.nw}>{dayPrice.sub[lang][1]}</span>
-        </p>
+        <p className={styles.pt}>{priceTile.title[lang]}</p>
+        <p className={styles.ps}>{priceTile.sub[lang]}</p>
       </div>
-      <ol className={styles.bars} aria-label={dayPrice.label[lang]}>
-        {dayPrice.bars.map((bar) => (
-          <li key={bar.label.ko}>
-            <em>{bar.price}</em>
-            <i style={{ height: bar.height }} />
-            <small>{bar.label[lang]}</small>
-          </li>
-        ))}
-      </ol>
+      <p className={styles.price}>{FULL_PLAN_PRICE}</p>
     </div>
   );
 }
