@@ -3,7 +3,7 @@ import Link from "next/link";
 import base from "../mohallae.module.css";
 import styles from "../landing.module.css";
 import { FULL_PLAN_PRICE } from "@/lib/orders";
-import { dayOne, footer, hero, nav, planHref, priceTile, tipLabel, withLang, type Lang } from "../content";
+import { chargedInWon, dayOne, footer, hero, nav, planHref, priceTile, tipLabel, withLang, type Lang } from "../content";
 import { photo } from "../photos";
 import { draftCopy } from "../plan/[id]/copy";
 import Wordmark from "./Wordmark";
@@ -190,7 +190,9 @@ function PriceTile({ lang }: { lang: Lang }) {
     <div className={`${styles.t} ${styles.tPrice}`}>
       <div>
         <p className={styles.pt}>{priceTile.title[lang]}</p>
-        <p className={styles.ps}>{priceTile.sub[lang]}</p>
+        <p className={styles.ps}>
+          {priceTile.sub[lang]} {chargedInWon[lang]}.
+        </p>
       </div>
       <p className={styles.price}>{FULL_PLAN_PRICE}</p>
     </div>
