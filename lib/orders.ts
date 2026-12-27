@@ -25,7 +25,7 @@ export const FULL_PLAN_PRICE = "$9.99"
 
 /**
  * 카드에서 실제로 빠져나가는 원화 금액. 토스 카드 결제는 원화만 된다.
- * **임시 값이다 — 오너가 확정하기 전이다** (2026-12-27). 확정하면 이 숫자만 바꾼다.
+ * 오너가 확정한 값이다 (2026-12-27).
  */
 export const FULL_PLAN_PRICE_KRW = 13_300
 export const FULL_PLAN_PRICE_KRW_LABEL = `₩${FULL_PLAN_PRICE_KRW.toLocaleString('en-US')}`
