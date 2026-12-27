@@ -24,8 +24,8 @@ const GENERATION_LIMIT_MS = 300_000
 
 export type Purchasable = 'ok' | 'not-found' | 'paid' | 'checking'
 
-/** 결제 화면을 열 때와 주문을 만들 때 둘 다 본다 */
-export async function purchasable(db: SupabaseClient, planId: string): Promise<Purchasable> {
+/** 결제 화면을 열 때, 주문을 만들 때, 승인하기 직전에 본다. own — 승인하려는 주문 자신은 '다른 결제'로 치지 않는다 */
+export async function purchasable(db: SupabaseClient, planId: string, own?: string): Promise<Purchasable> {
   if (!UUID.test(planId)) return 'not-found'
   const { data: plan } = await db.from('plans').select('id').eq('id', planId).not('itinerary', 'is', null).maybeSingle()
   if (!plan) return 'not-found'
@@ -34,7 +34,7 @@ export async function purchasable(db: SupabaseClient, planId: string): Promise<P
   if (made) return 'paid' // 이미 만들어진 일정이다. 관리자가 만든 것을 시험 결제로 여는 길도 여기서 막힌다
 
   const { data } = await db.from('orders').select('*').eq('plan_id', planId).in('status', ['confirming', 'paid']).maybeSingle()
-  if (!data) return 'ok'
+  if (!data || data.id === own) return 'ok'
   // 승인하다 창을 닫은 주문이 이 일정을 붙잡고 있을 수 있다. 토스에 물어 정리한다
   const order = data as Order
   const status = order.status === 'confirming' ? await settle(db, order, await findPayment(order.id)) : order.status
@@ -105,7 +105,7 @@ export async function confirmOrder(
     // 주소에 실려 온 금액은 믿지 않는다. 다르면 승인하지 않는다 = 돈이 나가지 않는다
     if (query.amount !== String(order.amount)) return { state: 'failed', reason: 'amount' }
     if (!checkoutOpen() || order.is_test !== isTestMode()) return { state: 'failed', reason: 'invalid' }
-    const free = await purchasable(db, planId)
+    const free = await purchasable(db, planId, orderId)
     if (free === 'checking') return { state: 'checking' }
     if (free !== 'ok') return { state: 'failed', reason: 'already-paid' }
 

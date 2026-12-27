@@ -2,7 +2,7 @@
 // 결제에서 틀리면 돈이 잘못 움직이는 것들을 지킨다. 진짜 토스·Supabase·AI 에는 닿지 않는다.
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { claimGeneration, confirmOrder, createOrder, loadFullPlan, openFullPlan, runGeneration } from './checkout.ts'
+import { claimGeneration, confirmOrder, createOrder, loadFullPlan, openFullPlan, purchasable, runGeneration } from './checkout.ts'
 import { canAutoGenerate, checkoutOpen } from './checkout-env.ts'
 import { FULL_PLAN_PRICE_KRW } from './orders.ts'
 import type { Generate } from './full-plan.ts'
@@ -96,6 +96,9 @@ test('동시에 여러 번 열고 새로고침해도 승인은 한 번, 일정 �
   await Promise.all(Array.from({ length: 5 }, () => confirmOrder(fake.client, PLAN, back)))
   const again = await confirmOrder(fake.client, PLAN, back)
   assert.equal(again.state, 'paid')
+  // 늦게 들어온 탭이 방금 승인된 '자기 주문'을 다른 결제로 착각해 '결제 안 됨'을 띄웠었다
+  assert.equal(await purchasable(fake.client, PLAN, back.orderId), 'ok')
+  assert.equal(await purchasable(fake.client, PLAN), 'paid')
   assert.deepEqual(toss.confirms, [{ idempotency: `confirm-${back.orderId}`, amount: FULL_PLAN_PRICE_KRW }])
 
   let made = 0

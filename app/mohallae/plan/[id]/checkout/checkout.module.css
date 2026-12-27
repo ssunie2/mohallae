@@ -5,6 +5,7 @@
 .main { padding-block: 40px 88px; }
 .title { margin: 0; font-size: clamp(30px, 2.98vw, 46px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
 .test { width: fit-content; margin: 0 0 16px; padding: 6px 14px; border-radius: 9999px; background: var(--m-band); font-size: 14px; font-weight: 600; color: var(--m-ink-2); }
+.title + .error { max-width: 640px; margin-top: 24px; }
 .grid { display: grid; gap: 24px; margin-top: 28px; }
 @media (min-width: 1024px) { .grid { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px; align-items: start; } }
 .card { padding: 26px 24px 28px; }
@@ -52,7 +53,7 @@
 /* 결제 뒤 상태 화면 (확인 중 · 실패 · 만드는 중 · 열기 전) */
 .status { max-width: 640px; padding-block: 64px 96px; }
 .status h1 { margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.25; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
-.status > p { margin: 16px 0 0; font-size: 16.5px; line-height: 1.7; color: var(--m-ink-2); }
+.status > p:not(.test) { margin: 16px 0 0; font-size: 16.5px; line-height: 1.7; color: var(--m-ink-2); }
 .statusFacts { margin-top: 28px; padding-left: 0; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
 .action { height: 50px; padding-inline: 32px; font-size: 16.5px; cursor: pointer; }

@@ -94,7 +94,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
       {isTestMode() && <p className={styles.test}>{copy.testMode[lang]}</p>}
       <h1 className={styles.title}>{copy.title[lang]}</h1>
       {code && (
-        <p role="alert" className={`${styles.error} mt-6 max-w-[640px]`}>
+        <p role="alert" className={styles.error}>
           <b>{copy.failedTitle[lang]}</b>
           <br />
           {windowError(code)[lang]}
