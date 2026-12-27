@@ -3,6 +3,7 @@ import base from "../mohallae.module.css";
 import styles from "../landing.module.css";
 import { FULL_PLAN_PRICE, PAID_ORDERS_OPEN } from "@/lib/orders";
 import { ask, footer, nav, planHref, plans, steps, withLang, type Lang } from "../content";
+import BusinessInfo from "./BusinessInfo";
 import Wordmark from "./Wordmark";
 
 const Check = () => (
@@ -148,19 +149,22 @@ function Ask({ lang }: { lang: Lang }) {
 /** 랜딩 꼬리말 (시안 21-5) */
 export function LandingFooter({ lang }: { lang: Lang }) {
   return (
-    <footer className={`${styles.wrap} ${styles.foot}`}>
-      <p>
-        {/* 로고 크기는 머리줄 로고와 같다 (써니 2026-11-14) */}
-        <Wordmark className={styles.brandMark} />
-        <span className={styles.footTag}>{footer.tagline}</span>
-      </p>
-      <nav aria-label={lang === "ko" ? "꼬리말" : "Footer"}>
-        <span>{footer.place[lang]}</span>
-        <Link href={withLang("/mohallae/faq", lang)}>{footer.faq[lang]}</Link>
-        <Link href={withLang("/mohallae/terms", lang)}>{footer.terms[lang]}</Link>
-        <Link href={withLang("/mohallae/privacy", lang)}>{footer.privacy[lang]}</Link>
-        <Link href={withLang("/mohallae/refund", lang)}>{footer.refund[lang]}</Link>
-      </nav>
+    <footer className={styles.wrap}>
+      <div className={styles.foot}>
+        <p>
+          {/* 로고 크기는 머리줄 로고와 같다 (써니 2026-11-14) */}
+          <Wordmark className={styles.brandMark} />
+          <span className={styles.footTag}>{footer.tagline}</span>
+        </p>
+        <nav aria-label={lang === "ko" ? "꼬리말" : "Footer"}>
+          <span>{footer.place[lang]}</span>
+          <Link href={withLang("/mohallae/faq", lang)}>{footer.faq[lang]}</Link>
+          <Link href={withLang("/mohallae/terms", lang)}>{footer.terms[lang]}</Link>
+          <Link href={withLang("/mohallae/privacy", lang)}>{footer.privacy[lang]}</Link>
+          <Link href={withLang("/mohallae/refund", lang)}>{footer.refund[lang]}</Link>
+        </nav>
+      </div>
+      <BusinessInfo lang={lang} className={styles.footBiz} />
     </footer>
   );
 }
@@ -169,7 +173,7 @@ export function LandingFooter({ lang }: { lang: Lang }) {
 export function Footer({ lang }: { lang: Lang }) {
   return (
     <footer className="border-t border-[var(--m-line)]">
-      <div className={`${base.wrap} flex flex-col gap-3 py-8 text-[13.5px] text-[var(--m-ink-3)] sm:flex-row sm:items-center sm:justify-between`}>
+      <div className={`${base.wrap} flex flex-col gap-3 pt-8 text-[13.5px] text-[var(--m-ink-3)] sm:flex-row sm:items-center sm:justify-between`}>
         <p className="flex items-baseline gap-3">
           {/* 로고 크기는 위 막대(SubHeader) 로고와 같다. 문구는 PC 에서는 위 막대 로고 옆에 있다 (써니 2026-11-14) */}
           <Wordmark className="h-[24px] self-center md:h-[30px]" />
@@ -192,6 +196,7 @@ export function Footer({ lang }: { lang: Lang }) {
           </Link>
         </p>
       </div>
+      <BusinessInfo lang={lang} className={`${base.wrap} pt-4 pb-8 text-[13.5px] text-[var(--m-ink-3)]`} />
     </footer>
   );
 }

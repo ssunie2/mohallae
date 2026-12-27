@@ -4,6 +4,7 @@ import Link from "next/link";
 import styles from "../mohallae.module.css";
 import { CONTACT_EMAIL, langFrom, withLang, type Lang, type Pair } from "../content";
 import { FULL_PLAN_PRICE } from "@/lib/orders";
+import BusinessInfo from "../_components/BusinessInfo";
 import SubHeader from "../_components/SubHeader";
 import { Footer } from "../_components/MoreSections";
 
@@ -15,7 +16,7 @@ import { Footer } from "../_components/MoreSections";
  * 옛 주소 /terms 는 next.config.ts 에서 이리로 보낸다. 값은 lib/orders.ts 의 FULL_PLAN_PRICE.
  */
 
-// TODO(출시 전): 사업자등록이 끝나면 상호·대표자·사업자등록번호·주소를 채운다.
+// 사업자 정보(상호·대표자·등록번호 …)는 lib/business.ts 한 곳에서 바꾼다.
 // 연락 메일은 개인정보 처리방침·취소·환불 규정과 같은 하나(content.ts 의 CONTACT_EMAIL) — 바꿀 때 한 곳만 고친다
 const CONTACT = CONTACT_EMAIL;
 const UPDATED = "27 December 2026";
@@ -173,12 +174,13 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
           </p>
           <p className={bodyCls}>
             {pick({
-              ko: "문서는 프로그램이 만듭니다. 사람이 한 줄씩 확인하지 않습니다 — 그래서 값이 이 정도이고, 그래서 위 3장의 환불 규정이 있습니다.",
-              en: "A program writes the document. No person checks it line by line — that is why it costs what it costs, and why the refund rules exist.",
+              ko: "문서는 프로그램이 만듭니다. 사람이 한 줄씩 확인하지 않습니다 — 그래서 값이 이 정도이고, 그래서",
+              en: "A program writes the document. No person checks it line by line — that is why it costs what it costs, and why the",
             })}{" "}
             <Link href={withLang("/mohallae/refund", lang)} className={styles.textLink}>
               {pick({ ko: "취소·환불 규정", en: "Cancellations & Refunds" })}
             </Link>
+            {pick({ ko: "이 있습니다.", en: " rules exist." })}
           </p>
         </section>
 
@@ -244,13 +246,7 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
         {/* 10 */}
         <section className={sectionCls}>
           <h2 className={h2Cls}>{pick({ ko: "10. 사업자 정보", en: "10. Who we are" })}</h2>
-          {/* TODO(출시 전): 사업자등록 후 상호·대표자·등록번호·통신판매업 신고번호·주소를 여기에 넣는다. */}
-          <p className={bodyCls}>
-            {pick({
-              ko: "사업자등록이 완료되면 상호·대표자·사업자등록번호·통신판매업 신고번호·주소를 이 자리에 적습니다.",
-              en: "Once our business registration is complete, our registered name, representative, registration number and address will appear here.",
-            })}
-          </p>
+          <BusinessInfo lang={lang} className={`${bodyCls} flex-col`} />
         </section>
 
         {/* 11 */}

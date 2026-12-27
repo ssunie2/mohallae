@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import styles from "../mohallae.module.css";
+import { BUSINESS } from "@/lib/business";
 import { CONTACT_EMAIL, langFrom, type Lang, type Pair } from "../content";
+import BusinessInfo from "../_components/BusinessInfo";
 import SubHeader from "../_components/SubHeader";
 import { Footer } from "../_components/MoreSections";
 
@@ -9,16 +11,17 @@ import { Footer } from "../_components/MoreSections";
  * 개인정보 처리방침 — 새 디자인 (/mohallae/privacy).
  *
  * 예전 화면(app/privacy)의 글을 **한 글자도 바꾸지 않고** 옮겼다. 바꾼 것은 모양뿐이다.
+ * 다른 곳은 하나 — 8장 연락처에 개인정보 보호책임자와 사업자 정보를 채웠다 (2026-12-27).
  * 예전 화면의 t({ ko, en }) 자리가 여기서는 pick({ ko, en }) 이다 — 순서도 같아서 두 파일을 나란히 놓고 대조할 수 있다.
  * 법적 문장을 고칠 일이 생기면 예전 화면이 남아 있는 동안은 두 파일을 같이 고친다.
  *
  * 언어는 주소로 정한다 (?lang=en → 영어). t() 는 주소를 모르므로 쓰지 않는다.
  */
 
-// TODO(출시 전): 사업자등록이 끝나면 상호·대표자·사업자등록번호·주소를 채운다.
+// 사업자 정보(상호·대표자·등록번호 …)는 lib/business.ts 한 곳에서 바꾼다.
 // 메일 주소는 content.ts 의 CONTACT_EMAIL 한 곳에서 바꾼다 (취소·환불 규정과 같이 쓴다)
 const CONTACT = CONTACT_EMAIL;
-const UPDATED = "25 December 2026";
+const UPDATED = "27 December 2026";
 
 const TITLE: Pair<string> = { ko: "개인정보 처리방침", en: "Privacy Policy" };
 const DESCRIPTION: Pair<string> = {
@@ -302,8 +305,10 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
             </Section>
 
             <Section id="contact" lang={lang}>
-              {/* TODO(출시 전): 사업자등록 후 상호·대표자·등록번호·주소를 여기에 넣는다. */}
-              <p className="mt-4">mohallae — {mail}</p>
+              <p className="mt-4">
+                {pick({ ko: "개인정보 보호책임자", en: "Privacy officer" })}: {BUSINESS.representative} — {mail}
+              </p>
+              <BusinessInfo lang={lang} className="mt-4 flex-col" />
               <p className="mt-4">
                 {pick({ ko: "저희가 문제를 해결해 드리지 못하면 한국인터넷진흥원 개인정보 침해신고센터(privacy.go.kr, 118)에, 유럽이나 영국에 계시면 해당 국가의 개인정보 감독기구에 신고하실 수 있습니다.", en: "If we do not resolve your concern, you can complain to the Korea Internet & Security Agency Privacy Center (privacy.go.kr, 118) or, if you are in Europe or the UK, to your national data protection authority." })}
               </p>
