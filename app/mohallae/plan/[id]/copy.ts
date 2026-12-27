@@ -1,10 +1,11 @@
+import { FULL_PLAN_PRICE } from "@/lib/orders";
 import type { Pair } from "../../content";
 
 /**
  * 결과 화면(무료 초안)에 나가는 글.
  *
  * **예전 결과 화면(app/plan/[id]/page.tsx)의 글을 그대로 옮겨 왔다.** 새로 쓴 것은 시안 ③의
- * 짧은 이름표뿐이다 — "1일차", "무료 초안", 버튼 옆 가격($25, 랜딩의 요금 안내와 같은 값).
+ * 짧은 이름표뿐이다 — "1일차", "무료 초안", 버튼 옆 가격(lib/orders.ts, 랜딩의 요금 안내와 같은 값).
  * 규칙 3장(법적 경계): 알려주기만 하고 예약은 손님이 한다. 대신 해 준다는 말은 쓰지 않는다.
  */
 export const draftCopy = {
@@ -38,7 +39,7 @@ export const draftCopy = {
   // 유료 신청을 닫아 둔 동안 버튼 자리에 (lib/orders.ts) — 옛 결과 화면과 같은 글.
   // 일정은 준비됐고 막힌 건 카드 결제뿐이라 그대로 말한다 (써니 · 뮤조 리뷰 2026-12-21. 전에는 '전체 일정은 준비 중')
   fullPlanClosed: { ko: "카드 결제를 준비 중입니다", en: "Card payment is coming soon" },
-  price: "$25",
+  price: FULL_PLAN_PRICE,
   copyLink: { ko: "링크 복사", en: "Copy link" },
   copied: { ko: "복사했습니다", en: "Copied" },
   copyFailed: {

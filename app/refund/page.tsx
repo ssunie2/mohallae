@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Instrument_Serif } from "next/font/google";
 import { t } from "@/lib/copy";
+import { FULL_PLAN_PRICE } from "@/lib/orders";
 
 const display = Instrument_Serif({
   weight: "400",
@@ -10,7 +11,7 @@ const display = Instrument_Serif({
 });
 
 const CONTACT = "hello@mohallae.com";
-const UPDATED = "23 December 2026";
+const UPDATED = "27 December 2026";
 
 export const metadata = {
   title: t({ ko: "취소·환불 규정 — mohallae", en: "Cancellations & Refunds — mohallae" }),
@@ -71,8 +72,8 @@ export default function RefundPolicy() {
           <h2 className={h2}>{t({ ko: "1. 무엇을 사시는 건가요", en: "1. What you're buying" })}</h2>
           <p className={body}>
             {t({
-              ko: "전체 일정은 프로그램이 손님의 답을 바탕으로 자동 생성한 문서입니다. 물건이 배송되지 않고, 링크로 열어보시는 형태입니다. 값은 $25이고 여행이 며칠이든 같습니다.",
-              en: "The full plan is a document our program writes from your answers. Nothing ships to you — you open it at a link. It costs $25 however long your trip is.",
+              ko: `전체 일정은 프로그램이 손님의 답을 바탕으로 자동 생성한 문서입니다. 물건이 배송되지 않고, 링크로 열어보시는 형태입니다. 값은 ${FULL_PLAN_PRICE}이고 여행이 며칠이든 같습니다.`,
+              en: `The full plan is a document our program writes from your answers. Nothing ships to you — you open it at a link. It costs ${FULL_PLAN_PRICE} however long your trip is.`,
             })}
           </p>
           <p className={body}>

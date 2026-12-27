@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Instrument_Serif } from "next/font/google";
 import { t } from "@/lib/copy";
+import { FULL_PLAN_PRICE } from "@/lib/orders";
 
 const display = Instrument_Serif({
   weight: "400",
@@ -11,7 +12,7 @@ const display = Instrument_Serif({
 
 // TODO(출시 전): 사업자등록이 끝나면 상호·대표자·사업자등록번호·주소를 채운다.
 const CONTACT = "hello@mohallae.com";
-const UPDATED = "23 December 2026";
+const UPDATED = "27 December 2026";
 
 export const metadata = {
   title: t({ ko: "이용약관 — mohallae", en: "Terms of Service — mohallae" }),
@@ -71,8 +72,8 @@ export default function Terms() {
           <h2 className={h2}>{t({ ko: "1. 저희가 파는 것", en: "1. What we sell" })}</h2>
           <p className={body}>
             {t({
-              ko: "손님이 알려주신 답을 바탕으로 프로그램이 자동 생성한 여행 정보 문서입니다. 무료 초안은 값이 없고, 전체 일정은 $25입니다. 문서는 링크로 받아보십니다.",
-              en: "A travel information document our program writes from the answers you give us. The free draft costs nothing; the full plan is $25. You receive it as a link.",
+              ko: `손님이 알려주신 답을 바탕으로 프로그램이 자동 생성한 여행 정보 문서입니다. 무료 초안은 값이 없고, 전체 일정은 ${FULL_PLAN_PRICE}입니다. 문서는 링크로 받아보십니다.`,
+              en: `A travel information document our program writes from the answers you give us. The free draft costs nothing; the full plan is ${FULL_PLAN_PRICE}. You receive it as a link.`,
             })}
           </p>
           <p className={body}>
