@@ -1,10 +1,10 @@
 import { revalidatePath } from 'next/cache'
 import { redirect, unstable_rethrow } from 'next/navigation'
 import { supabaseServer } from '@/lib/supabase-server'
-import { generateJson } from '@/lib/ai'
-import { buildFullPlanPrompt, fullItinerarySchema } from '@/lib/prompt'
-import { checkFullPlan } from '@/lib/check-full-plan'
-import type { ConsultationStatus, FullItinerary, Plan } from '@/lib/types'
+import { claimGeneration, runGeneration } from '@/lib/checkout'
+import { ensureAccessKey, makeFullPlan } from '@/lib/full-plan'
+import type { ConsultationStatus, Order } from '@/lib/types'
+import { fullPlanHref } from '../mohallae/plan/[id]/format'
 import { PendingButton } from './PendingButton'
 import { Figtree } from 'next/font/google'
 import base from '../mohallae/mohallae.module.css'
@@ -20,6 +20,21 @@ const STATUS_LABEL: Record<ConsultationStatus, string> = {
   in_progress: '진행중',
   done: '완료',
   cancelled: '취소',
+}
+
+const ORDER_LABEL: Record<Order['status'], string> = {
+  pending: '결제 전',
+  confirming: '확인 중',
+  paid: '결제됨',
+  failed: '실패',
+  refunded: '환불됨',
+}
+
+const GENERATION_LABEL: Record<Order['generation'], string> = {
+  none: '일정 아직 안 만듦',
+  running: '일정 만드는 중',
+  done: '일정 만듦',
+  failed: '일정 만들기 실패',
 }
 
 async function updateStatus(formData: FormData) {
@@ -41,73 +56,34 @@ async function updateStatus(formData: FormData) {
 }
 
 /**
- * 유료 전체 일정을 만든다.
+ * 유료 전체 일정을 만든다. 만드는 일은 lib/full-plan.ts 의 makeFullPlan 이 한다 (결제 뒤 자동 생성과 같은 함수).
  *
  * **결제를 확인한 뒤 우리가 직접 누른다.** 손님이 보는 화면에는 이 버튼이 없다 —
  * 공개된 곳에 두면 아무나 눌러서 AI 요금이 그대로 나간다.
- * 토스 계약(#23)이 끝나면 이 자리를 결제 승인 신호로 바꾸면 된다.
- *
- * 손님이 본 **무료 초안을 같이 넘겨서**, 유료 일정이 그 초안의 자세한 버전이 되게 한다 (써니 요청 2026-10-11).
- * 만든 뒤 약속(날 수, 모든 정거장의 팁, 초안의 장소)을 지켰는지 확인하고, 못 지켰으면 **저장하지 않는다** —
- * 저장하는 순간 아래에 '손님에게 보낼 링크'가 생기기 때문이다. 한 번 더 만들어 보고, 그래도 안 되면 이유를 화면에 띄운다.
+ * 못 만들었으면 저장하지 않고 이유를 화면에 띄운다. 저장하는 순간 '손님에게 보낼 링크'가 생기기 때문이다.
  */
 async function generateFullPlan(formData: FormData) {
   'use server'
   const planId = String(formData.get('planId'))
+  const problems = await makeFullPlan(supabaseServer(), planId)
+  if (problems.length > 0) redirect(failedHref(planId, problems))
+  revalidatePath('/admin')
+}
 
+/** 결제된 주문의 일정을 만든다. 시험 결제는 배포된 곳에서 저절로 만들지 않으므로 여기서 누른다 (lib/checkout-env.ts) */
+async function generateOrderPlan(formData: FormData) {
+  'use server'
   const db = supabaseServer()
-  const { data, error } = await db.from('plans').select('*').eq('id', planId).maybeSingle()
-  if (error || !data) return
+  const orderId = String(formData.get('orderId'))
+  const claimed = await claimGeneration(db, orderId, 'retry')
+  const problems = claimed ? await runGeneration(db, claimed) : ['이미 만드는 중이거나 만들 수 없는 주문입니다']
+  if (problems.length > 0) redirect(failedHref(orderId, problems))
+  revalidatePath('/admin')
+}
 
-  const plan = data as Plan
-  const draft = plan.itinerary // 만들다 실패한 초안이면 null — 그때는 예전처럼 폼 값만으로 만든다
-  const dayCount = plan.duration_days
-  const prompt = buildFullPlanPrompt(
-    {
-      destinations: plan.destinations,
-      startDate: plan.start_date,
-      durationDays: plan.duration_days,
-      travelers: plan.travelers,
-      budgetRange: plan.budget_range ?? undefined,
-      budgetPerPerson: plan.budget_per_person ?? undefined,
-      budgetCurrency: plan.budget_currency,
-      styles: plan.styles,
-      audience: plan.audience ?? undefined,
-      pace: plan.pace ?? undefined,
-      visitedBefore: plan.visited_before ?? undefined,
-      transport: plan.transport ?? undefined,
-      stayArea: plan.stay_area ?? undefined,
-      dayRhythm: plan.day_rhythm ?? undefined,
-      occasion: plan.occasion ?? undefined,
-      avoid: plan.avoid ?? undefined,
-      dietary: plan.dietary ?? undefined,
-      language: plan.language,
-    },
-    draft
-  )
-
-  // 이 화면의 함수는 300초에 끊긴다(maxDuration). 끊기면 '이 페이지를 불러오지 못했다'만 뜨고 이유가 안 남는다 —
-  // 그 전에 스스로 멈추고 이유를 띄운다 (2026-12-04 시험용 칸에서 겪음)
-  const deadline = Date.now() + 270_000
-  let problems: string[] = []
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    if (attempt > 1 && deadline - Date.now() < 90_000) {
-      problems.push('시간이 모자라 다시 만들지 않았습니다')
-      break
-    }
-    const full = await generateJson<FullItinerary>(prompt, fullItinerarySchema(dayCount), { budgetMs: deadline - Date.now() })
-    problems = checkFullPlan(full, dayCount, draft)
-    if (problems.length === 0) {
-      const { error: saveError } = await db.from('plans').update({ full_itinerary: full }).eq('id', planId)
-      if (saveError) console.error('유료 일정 저장 실패:', planId, saveError.message)
-      revalidatePath('/admin')
-      return
-    }
-    console.warn(`유료 일정 검사에 걸림 (${attempt}번째):`, planId, problems)
-  }
-
-  // 두 번 다 걸렸다. 저장하지 않았으니 버튼이 그대로 있다 — 이유를 그 신청 옆에 보여 준다
-  redirect(`/admin?failed=${planId}&why=${encodeURIComponent(problems.slice(0, 3).join(' · '))}`)
+/** 이유를 주소에 실어 그 신청(주문) 옆에 보여 준다 */
+function failedHref(id: string, problems: string[]) {
+  return `/admin?failed=${encodeURIComponent(id)}&why=${encodeURIComponent(problems.slice(0, 3).join(' · '))}`
 }
 
 /**
@@ -136,7 +112,7 @@ async function generateTestPlan(formData: FormData) {
     redirect(`/admin?failed=test&why=${encodeURIComponent(why)}`)
   }
   // 검사에 걸리면 generateFullPlan 이 /admin?failed= 로 보낸다. 여기까지 왔으면 저장됐다
-  redirect(`/mohallae/plan/${planId}/full`)
+  redirect(fullPlanHref(planId, (await ensureAccessKey(supabaseServer(), planId)) ?? '', 'ko'))
 }
 
 /**
@@ -166,19 +142,27 @@ export default async function AdminPage({
   const failedPlan = typeof query.failed === 'string' ? query.failed : null
   const failedWhy = typeof query.why === 'string' ? query.why : ''
 
-  const [consultations, inquiries] = await Promise.all([
+  const [consultations, inquiries, orders] = await Promise.all([
     db
       .from('consultations')
       .select('id, created_at, name, email, messenger, message, status, plan_id')
       .order('created_at', { ascending: false }),
     db.from('inquiries').select('id, created_at, email, message').order('created_at', { ascending: false }),
+    db.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
   ])
 
   // 어떤 초안이 이미 유료 일정까지 만들어졌는지. 버튼을 두 번 눌러 요금이 두 번 나가는 걸 막는다.
-  const { data: ready } = await db.from('plans').select('id').not('full_itinerary', 'is', null)
-  const fullPlanReady = new Set((ready ?? []).map((p) => p.id))
+  // 열쇠도 같이 가져온다 — 링크에 붙이지 않으면 우리도 못 연다.
+  const ready = await db.from('plans').select('id, full_access_key').not('full_itinerary', 'is', null)
+  // 열쇠 칸이 아직 DB 에 없으면(마이그레이션 적용 전) 번호만이라도 읽는다. 이미 만든 일정에 버튼이 다시 뜨지 않게
+  const readyRows: { id: string; full_access_key?: string | null }[] =
+    ready.data ?? (await db.from('plans').select('id').not('full_itinerary', 'is', null)).data ?? []
+  // 열쇠가 생기기 전에 만든 일정은 열쇠가 비어 있다. 여기서 채워야 링크가 열린다
+  if (ready.data) await Promise.all(readyRows.filter((p) => !p.full_access_key).map(async (p) => { p.full_access_key = await ensureAccessKey(db, p.id) }))
+  const fullPlanLink = new Map(readyRows.map((p) => [p.id, fullPlanHref(p.id, p.full_access_key ?? '', 'ko')]))
+  const orderRows = (orders.data ?? []) as Order[]
   // 시험용 칸에서 만들다 실패한 경우 — 신청 목록에 없는 초안이면 시험용 칸 아래에 이유를 띄운다
-  const testFailed = failedPlan !== null && !consultations.data?.some((c) => c.plan_id === failedPlan)
+  const testFailed = failedPlan !== null && !consultations.data?.some((c) => c.plan_id === failedPlan) && !orderRows.some((o) => o.id === failedPlan)
 
   return (
     <div className={`${base.page} ${figtree.variable} flex-1`}>
@@ -200,6 +184,63 @@ export default async function AdminPage({
       </section>
 
       <section className="mt-10">
+        <h2 className="text-lg font-bold">
+          주문 <span className={muted}>({orderRows.length})</span>
+        </h2>
+
+        {orders.error && (
+          <p className="mt-2 text-sm text-[var(--m-red)]">불러오지 못했습니다 (주문 표가 아직 DB 에 없을 수 있습니다): {orders.error.message}</p>
+        )}
+        {!orders.error && orderRows.length === 0 && <p className={`mt-2 ${muted}`}>아직 주문이 없습니다.</p>}
+
+        <ul className="mt-3 space-y-3">
+          {orderRows.map((o) => (
+            <li key={o.id} className={card}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <strong>{ORDER_LABEL[o.status]}</strong>
+                {o.is_test && <span className="rounded-full bg-[var(--m-band)] px-2.5 py-0.5 text-xs font-semibold">시험 결제</span>}
+                <a href={`mailto:${o.email}`} className={`break-all ${link}`}>
+                  {o.email}
+                </a>
+                <span>₩{o.amount.toLocaleString('ko-KR')}</span>
+                <span className={`ml-auto text-sm ${muted}`}>{when(o.created_at)}</span>
+              </div>
+              <p className={`mt-2 text-sm ${muted}`}>
+                결제 {o.paid_at ? when(o.paid_at) : '—'} · 처음 연 시각 {o.opened_at ? when(o.opened_at) : '—'}
+                {o.status === 'paid' && ` · ${GENERATION_LABEL[o.generation]}`}
+              </p>
+              <p className={`mt-1 break-all text-xs ${muted}`}>주문 번호 {o.id}</p>
+
+              {o.plan_id && (
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <a href={`/mohallae/plan/${o.plan_id}`} className={`text-sm ${link}`}>
+                    이 손님이 본 초안
+                  </a>
+                  {fullPlanLink.has(o.plan_id) ? (
+                    <a href={fullPlanLink.get(o.plan_id)} className={`text-sm font-semibold ${link}`}>
+                      전체 일정 (손님이 보는 화면)
+                    </a>
+                  ) : (
+                    o.status === 'paid' && (
+                      <form action={generateOrderPlan}>
+                        <input type="hidden" name="orderId" value={o.id} />
+                        <PendingButton label="전체 일정 만들기" pendingLabel="만드는 중… 1~3분, 창을 닫지 마세요" />
+                      </form>
+                    )
+                  )}
+                </div>
+              )}
+              {o.id === failedPlan && (
+                <p role="alert" className="mt-3 text-sm text-[var(--m-red)]">
+                  못 만들었습니다: {failedWhy}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-12">
         <h2 className="text-lg font-bold">
           상담 신청 <span className={muted}>({consultations.data?.length ?? 0})</span>
         </h2>
@@ -229,8 +270,8 @@ export default async function AdminPage({
                   </a>
                 )}
 
-                {c.plan_id && (fullPlanReady.has(c.plan_id) ? (
-                  <a href={`/mohallae/plan/${c.plan_id}/full`} className={`text-sm font-semibold ${link}`}>
+                {c.plan_id && (fullPlanLink.has(c.plan_id) ? (
+                  <a href={fullPlanLink.get(c.plan_id)} className={`text-sm font-semibold ${link}`}>
                     전체 일정 보기 (손님에게 보낼 링크)
                   </a>
                 ) : (
@@ -271,9 +312,9 @@ export default async function AdminPage({
                 </form>
               </div>
 
-              {c.plan_id && c.plan_id === failedPlan && !fullPlanReady.has(c.plan_id) && (
+              {c.plan_id && c.plan_id === failedPlan && !fullPlanLink.has(c.plan_id) && (
                 <p role="alert" className="mt-3 text-sm text-[var(--m-red)]">
-                  전체 일정을 두 번 만들었지만 검사에 걸려 저장하지 않았습니다 — 손님에게 보낼 링크도 만들지 않았습니다.
+                  전체 일정을 저장하지 않았습니다 — 손님에게 보낼 링크도 만들지 않았습니다.
                   <br />
                   이유: {failedWhy}. 버튼을 다시 눌러 보세요.
                 </p>
