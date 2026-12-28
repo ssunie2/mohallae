@@ -1,4 +1,3 @@
-import { Type } from '@google/genai'
 import type { FreeItinerary, PlanInput } from './types'
 
 /**
@@ -9,31 +8,31 @@ import type { FreeItinerary, PlanInput } from './types'
  * 무료 범위(1/3)가 부탁이 아니라 규칙이 된다.
  */
 export const freeItinerarySchema = {
-  type: Type.OBJECT,
+  type: 'object',
   properties: {
-    tripTitle: { type: Type.STRING },
-    summary: { type: Type.STRING },
+    tripTitle: { type: 'string' },
+    summary: { type: 'string' },
     days: {
-      type: Type.ARRAY,
+      type: 'array',
       items: {
-        type: Type.OBJECT,
+        type: 'object',
         properties: {
-          dayNumber: { type: Type.INTEGER },
-          theme: { type: Type.STRING },
+          dayNumber: { type: 'integer' },
+          theme: { type: 'string' },
           // 그날 머무는 도시. 여러 도시를 도는 여행에서 짐을 옮기는 날을 알려준다
-          city: { type: Type.STRING },
+          city: { type: 'string' },
           activities: {
-            type: Type.ARRAY,
+            type: 'array',
             minItems: 3,
             maxItems: 3, // 아침·오후·저녁. 늘리려면 무료로 얼마나 줄지부터 다시 정한다
             items: {
-              type: Type.OBJECT,
+              type: 'object',
               properties: {
-                time: { type: Type.STRING },
-                name: { type: Type.STRING },
-                note: { type: Type.STRING },
+                time: { type: 'string' },
+                name: { type: 'string' },
+                note: { type: 'string' },
                 // 앞 일정에서 여기까지 대략 얼마나 걸리는지. 그날 첫 일정은 빈 값
-                travel: { type: Type.STRING },
+                travel: { type: 'string' },
               },
               required: ['time', 'name', 'note', 'travel'],
             },
@@ -43,23 +42,23 @@ export const freeItinerarySchema = {
       },
     },
     sampleTip: {
-      type: Type.OBJECT,
+      type: 'object',
       properties: {
         // 몇 일째 이야기인지 — 그 날 아래에 붙여 보여준다
-        dayNumber: { type: Type.INTEGER },
-        activityName: { type: Type.STRING },
-        highlight: { type: Type.STRING },
-        pitfall: { type: Type.STRING },
-        insiderSecret: { type: Type.STRING },
+        dayNumber: { type: 'integer' },
+        activityName: { type: 'string' },
+        highlight: { type: 'string' },
+        pitfall: { type: 'string' },
+        insiderSecret: { type: 'string' },
       },
       required: ['dayNumber', 'activityName', 'highlight', 'pitfall', 'insiderSecret'],
     },
     picks: {
-      type: Type.OBJECT,
-      properties: { stay: { type: Type.STRING }, dining: { type: Type.STRING } },
+      type: 'object',
+      properties: { stay: { type: 'string' }, dining: { type: 'string' } },
       required: ['stay', 'dining'],
     },
-    totalEstimate: { type: Type.STRING },
+    totalEstimate: { type: 'string' },
   },
   required: ['tripTitle', 'summary', 'days', 'sampleTip', 'picks', 'totalEstimate'],
 }
@@ -171,21 +170,16 @@ THIS IS A TEASER, NOT THE FULL PLAN. Follow these limits exactly:
   first-time visitor would get wrong. Make it specific and concrete, not generic advice.
   This one tip is what convinces them we know Korea. Make it count.
 - Name only ONE place to stay and ONE place to eat, names only, no explanation.
-- Give a cost estimate only, no breakdown. ${input.travelers > 1
-    ? `**Write BOTH per person AND the group total**,
-  in that order, in ${input.budgetCurrency}. The traveller told us their budget per person,
-  so a group-only number leaves them doing the division themselves.`
-    : `They travel alone, so write ONE per-person number in ${input.budgetCurrency} — no group total.`}
+- Give a cost estimate only, no breakdown: ONE per-person number in ${input.budgetCurrency}.
+  We multiply it for the group ourselves.
 - Do NOT include: per-activity tips, alternative options, photo spots, what to wear,
   packing lists, or booking instructions. Those belong to the paid consultation.
 
 ${BOUNDARY}
 
-Write everything in ${languageName(input.language)} — including "travel" and "totalEstimate".
+Write everything in ${languageName(input.language)} — including "travel".
 The English examples in this prompt only show the shape. Never copy their English words.${input.language === 'ko' ? `
-  (Korean: "지하철로 약 25분", "도보 10분", ${input.budgetCurrency === 'KRW'
-    ? (input.travelers > 1 ? '"1인 450,000원 · 2명 900,000원"' : '"1인 약 450,000원"')
-    : (input.travelers > 1 ? `"1인 320 ${input.budgetCurrency} · 2명 640 ${input.budgetCurrency}"` : `"1인 약 320 ${input.budgetCurrency}"`)})` : ''}
+  (Korean: "지하철로 약 25분", "도보 10분")` : ''}
 Tone: warm, specific, confident. Never salesy.
 Never put the words "teaser", "draft", "sample" or "free" in the title or summary — the reader sees a trip, not our internal labels.
 
@@ -196,108 +190,105 @@ Field notes:
 - sampleTip.highlight: the must-do, max 12 words
 - sampleTip.pitfall: a specific mistake first-timers make here
 - sampleTip.insiderSecret: something only a local would know
-- totalEstimate: ${input.travelers > 1
-    ? `one line, per person first then the group total
-  (e.g. "450,000 KRW per person · 900,000 KRW for 2")`
-    : `one line, per person only (e.g. "about 320 USD per person")`}`
+- totalEstimate: per person, a whole number and the currency code, nothing else — "${moneyExample(input)}"`
 }
 
 const place = {
-  type: Type.OBJECT,
+  type: 'object',
   properties: {
-    name: { type: Type.STRING },
-    area: { type: Type.STRING },
-    priceLevel: { type: Type.STRING },
-    reason: { type: Type.STRING },
+    name: { type: 'string' },
+    area: { type: 'string' },
+    priceLevel: { type: 'string' },
+    reason: { type: 'string' },
   },
   required: ['name', 'area', 'priceLevel', 'reason'],
 }
 
-const fivePlaces = { type: Type.ARRAY, minItems: 5, maxItems: 5, items: place }
+const fivePlaces = { type: 'array', minItems: 5, maxItems: 5, items: place }
 
 /** 유료 결과의 모양. 여기 없는 항목은 AI가 만들어낼 수 없다. 날 수는 아래 fullItinerarySchema() 가 정한다 */
 const fullItineraryShape = {
-  type: Type.OBJECT,
+  type: 'object',
   properties: {
-    tripTitle: { type: Type.STRING },
-    summary: { type: Type.STRING },
+    tripTitle: { type: 'string' },
+    summary: { type: 'string' },
     days: {
-      type: Type.ARRAY,
+      type: 'array',
       items: {
-        type: Type.OBJECT,
+        type: 'object',
         properties: {
-          dayNumber: { type: Type.INTEGER },
-          theme: { type: Type.STRING },
-          area: { type: Type.STRING },
-          routeNote: { type: Type.STRING },
+          dayNumber: { type: 'integer' },
+          theme: { type: 'string' },
+          area: { type: 'string' },
+          routeNote: { type: 'string' },
           activities: {
-            type: Type.ARRAY,
+            type: 'array',
             minItems: 3,
             items: {
-              type: Type.OBJECT,
+              type: 'object',
               properties: {
-                time: { type: Type.STRING },
-                name: { type: Type.STRING },
-                description: { type: Type.STRING },
-                duration: { type: Type.STRING },
-                location: { type: Type.STRING },
-                estimatedCost: { type: Type.STRING },
-                gettingThere: { type: Type.STRING },
+                time: { type: 'string' },
+                name: { type: 'string' },
+                description: { type: 'string' },
+                duration: { type: 'string' },
+                location: { type: 'string' },
+                estimatedCost: { type: 'string' },
+                gettingThere: { type: 'string' },
                 tips: {
-                  type: Type.OBJECT,
+                  type: 'object',
                   properties: {
-                    highlight: { type: Type.STRING },
-                    pitfall: { type: Type.STRING },
-                    insiderSecret: { type: Type.STRING },
-                    reservationRequired: { type: Type.BOOLEAN },
+                    highlight: { type: 'string' },
+                    pitfall: { type: 'string' },
+                    insiderSecret: { type: 'string' },
+                    reservationRequired: { type: 'boolean' },
                   },
                   required: ['highlight', 'pitfall', 'insiderSecret', 'reservationRequired'],
                 },
               },
-              required: ['time', 'name', 'description', 'gettingThere', 'tips'],
+              required: ['time', 'name', 'description', 'duration', 'location', 'estimatedCost', 'gettingThere', 'tips'],
             },
           },
           photoSpot: {
-            type: Type.OBJECT,
+            type: 'object',
             properties: {
-              name: { type: Type.STRING },
-              bestTime: { type: Type.STRING },
-              advice: { type: Type.STRING },
+              name: { type: 'string' },
+              bestTime: { type: 'string' },
+              advice: { type: 'string' },
             },
             required: ['name', 'bestTime', 'advice'],
           },
         },
-        required: ['dayNumber', 'theme', 'area', 'routeNote', 'activities'],
+        required: ['dayNumber', 'theme', 'area', 'routeNote', 'activities', 'photoSpot'],
       },
     },
     picks: {
-      type: Type.OBJECT,
+      type: 'object',
       properties: { stay: fivePlaces, dining: fivePlaces, cafes: fivePlaces },
       required: ['stay', 'dining', 'cafes'],
     },
     costBreakdown: {
-      type: Type.OBJECT,
+      type: 'object',
       properties: {
-        totalEstimate: { type: Type.STRING },
-        accommodation: { type: Type.STRING },
-        dining: { type: Type.STRING },
-        transport: { type: Type.STRING },
-        activities: { type: Type.STRING },
-        budgetFit: { type: Type.STRING },
-        valueMoves: { type: Type.ARRAY, minItems: 3, maxItems: 5, items: { type: Type.STRING } },
+        totalEstimate: { type: 'string' },
+        accommodation: { type: 'string' },
+        dining: { type: 'string' },
+        transport: { type: 'string' },
+        activities: { type: 'string' },
+        budgetFit: { type: 'string' },
+        valueMoves: { type: 'array', minItems: 3, maxItems: 5, items: { type: 'string' } },
       },
       required: ['totalEstimate', 'accommodation', 'dining', 'transport', 'activities', 'budgetFit', 'valueMoves'],
     },
     clothing: {
-      type: Type.OBJECT,
+      type: 'object',
       properties: {
-        weatherSummary: { type: Type.STRING },
-        outfits: { type: Type.ARRAY, items: { type: Type.STRING } },
-        advice: { type: Type.STRING },
+        weatherSummary: { type: 'string' },
+        outfits: { type: 'array', items: { type: 'string' } },
+        advice: { type: 'string' },
       },
       required: ['weatherSummary', 'outfits', 'advice'],
     },
-    packingTips: { type: Type.ARRAY, items: { type: Type.STRING } },
+    packingTips: { type: 'array', items: { type: 'string' } },
   },
   required: ['tripTitle', 'summary', 'days', 'picks', 'costBreakdown', 'clothing', 'packingTips'],
 }
@@ -405,7 +396,10 @@ ${draft ? draftSection(draft, input.durationDays) : ''}## 1. Route — this is t
 - EVERY activity gets tips: the must-do, a specific trap to avoid, something only a local
   would know, and whether it needs booking ahead.
 - 5 places to stay, 5 to eat, 5 cafes — each with the reason it is on the list.
-- Cost split by accommodation / dining / transport / activities.
+- Cost split by accommodation / dining / transport / activities, for ${input.travelers > 1 ? `all ${input.travelers} travelers together` : 'one traveler'}.
+  Write each as a whole number and the currency code, nothing else — "${moneyExample(input)}". No ranges.
+  If their budget excludes the stay, write in "accommodation" that it is not included, with no number.
+  "totalEstimate" is the exact sum of those, in the same form. Do not state a total anywhere else, including "budgetFit".
 - Weather for those exact dates, what to wear, what to pack.
 
 ${BOUNDARY}
@@ -413,6 +407,9 @@ ${BOUNDARY}
 Write everything in ${languageName(input.language)}.
 Tone: a professional who has done this route many times. Specific, calm, never salesy.`
 }
+
+/** lib/money.ts 의 readMoney 가 읽는 모양 */
+const moneyExample = (input: PlanInput) => `${input.budgetCurrency === 'KRW' ? '250,000' : input.budgetCurrency === 'JPY' ? '25,000' : '180'} ${input.budgetCurrency}`
 
 function languageName(code: string): string {
   const names: Record<string, string> = { en: 'English', ko: 'Korean', ja: 'Japanese', zh: 'Chinese' }

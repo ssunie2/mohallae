@@ -1,12 +1,13 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { supabaseServer } from '@/lib/supabase-server'
-import { generateJson } from '@/lib/ai'
+import { AiError, generateJson } from '@/lib/ai'
 import { buildFullPlanPrompt, fullItinerarySchema } from '@/lib/prompt'
 import { checkFullPlan } from '@/lib/check-full-plan'
+import { fixCosts } from '@/lib/money'
 import type { ConsultationStatus, FullItinerary, Plan } from '@/lib/types'
 
-// 유료 일정 생성에 시간이 걸린다. 무료(12.7초)보다 내용이 많아 더 걸린다.
+// 유료 일정 생성에 시간이 걸린다. 무료보다 내용이 많아 더 걸린다. AI 에는 그중 280초를 준다(lib/ai.ts)
 export const maxDuration = 300
 
 // 항상 최신을 읽는다. 신청 목록은 미리 만들어두면 안 된다.
@@ -46,7 +47,7 @@ async function updateStatus(formData: FormData) {
  *
  * 손님이 본 **무료 초안을 같이 넘겨서**, 유료 일정이 그 초안의 자세한 버전이 되게 한다 (써니 요청 2026-10-11).
  * 만든 뒤 약속(날 수, 모든 정거장의 팁, 초안의 장소)을 지켰는지 확인하고, 못 지켰으면 **저장하지 않는다** —
- * 저장하는 순간 아래에 '손님에게 보낼 링크'가 생기기 때문이다. 한 번 더 만들어 보고, 그래도 안 되면 이유를 화면에 띄운다.
+ * 저장하는 순간 아래에 '손님에게 보낼 링크'가 생기기 때문이다. 다음 회사의 AI 로 다시 만들어 보고(lib/ai.ts), 그래도 안 되면 이유를 화면에 띄운다.
  */
 async function generateFullPlan(formData: FormData) {
   'use server'
@@ -83,20 +84,23 @@ async function generateFullPlan(formData: FormData) {
     draft
   )
 
-  let problems: string[] = []
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const full = await generateJson<FullItinerary>(prompt, fullItinerarySchema(dayCount))
-    problems = checkFullPlan(full, dayCount, draft)
-    if (problems.length === 0) {
-      const { error: saveError } = await db.from('plans').update({ full_itinerary: full }).eq('id', planId)
-      if (saveError) console.error('유료 일정 저장 실패:', planId, saveError.message)
-      revalidatePath('/admin')
-      return
-    }
-    console.warn(`유료 일정 검사에 걸림 (${attempt}번째):`, planId, problems)
+  let problems: string[]
+  try {
+    const full = await generateJson<FullItinerary>(prompt, fullItinerarySchema(dayCount), {
+      fix: fixCosts,
+      check: (made) => checkFullPlan(made, dayCount, draft),
+    })
+    const { error: saveError } = await db.from('plans').update({ full_itinerary: full }).eq('id', planId)
+    if (saveError) console.error('유료 일정 저장 실패:', planId, saveError.message)
+    revalidatePath('/admin')
+    return
+  } catch (e) {
+    if (!(e instanceof AiError)) throw e
+    problems = e.problems ?? [e.message]
+    console.error('유료 일정 만들기 실패:', planId, e.message)
   }
 
-  // 두 번 다 걸렸다. 저장하지 않았으니 버튼이 그대로 있다 — 이유를 그 신청 옆에 보여 준다
+  // 저장하지 않았으니 버튼이 그대로 있다 — 이유를 그 신청 옆에 보여 준다
   redirect(`/admin?failed=${planId}&why=${encodeURIComponent(problems.slice(0, 3).join(' · '))}`)
 }
 
@@ -206,7 +210,7 @@ export default async function AdminPage({
 
               {c.plan_id && c.plan_id === failedPlan && !fullPlanReady.has(c.plan_id) && (
                 <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
-                  전체 일정을 두 번 만들었지만 검사에 걸려 저장하지 않았습니다 — 손님에게 보낼 링크도 만들지 않았습니다.
+                  전체 일정을 만들지 못해 저장하지 않았습니다 — 손님에게 보낼 링크도 만들지 않았습니다.
                   <br />
                   이유: {failedWhy}. 버튼을 다시 눌러 보세요.
                 </p>
