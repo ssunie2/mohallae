@@ -9,6 +9,7 @@ import styles from "./plan.module.css";
 import { draftCopy } from "./copy";
 import { keepNumberWithWord, tripFacts } from "./format";
 import { langFrom, planHref, samples } from "../../content";
+import BusinessInfo from "../../_components/BusinessInfo";
 import TopBar from "./_components/TopBar";
 import DayColumn from "./_components/DayColumn";
 import LocalTip from "./_components/LocalTip";
@@ -151,6 +152,11 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/mo
 
         <ClosingBand planId={draft.id} trip={trip} lang={lang} isSample={isSample} />
       </main>
+
+      {/* 구매 버튼이 있는 화면이라 사업자 정보를 맨 아래에 둔다 */}
+      <footer className="border-t border-[var(--m-line)]">
+        <BusinessInfo lang={lang} className={`${styles.wrap} py-8 text-[13.5px] text-[var(--m-ink-3)]`} />
+      </footer>
     </div>
   );
 }
