@@ -1,5 +1,7 @@
 import { revalidatePath } from 'next/cache'
-import { redirect, unstable_rethrow } from 'next/navigation'
+import { headers } from 'next/headers'
+import { notFound, redirect, unstable_rethrow } from 'next/navigation'
+import { isAdmin } from '@/lib/admin-auth'
 import { supabaseServer } from '@/lib/supabase-server'
 import { claimGeneration, runGeneration, unfinished } from '@/lib/checkout'
 import { canAutoGenerate } from '@/lib/checkout-env'
@@ -39,8 +41,14 @@ const GENERATION_LABEL: Record<Order['generation'], string> = {
   failed: '일정 만들기 실패',
 }
 
+/** proxy.ts 의 matcher 가 바뀌어도 열리지 않게, 화면과 서버 액션이 저마다 맨 앞에서 한 번 더 확인한다 */
+async function requireAdmin() {
+  if (!isAdmin((await headers()).get('authorization'))) notFound()
+}
+
 async function updateStatus(formData: FormData) {
   'use server'
+  await requireAdmin()
   const id = String(formData.get('id'))
   const status = String(formData.get('status')) as ConsultationStatus
 
@@ -66,6 +74,7 @@ async function updateStatus(formData: FormData) {
  */
 async function generateFullPlan(formData: FormData) {
   'use server'
+  await requireAdmin()
   const planId = String(formData.get('planId'))
   const problems = await makeFullPlan(supabaseServer(), planId)
   if (problems.length > 0) redirect(failedHref(planId, problems))
@@ -75,6 +84,7 @@ async function generateFullPlan(formData: FormData) {
 /** 결제된 주문의 일정을 만든다. 시험 결제는 배포된 곳에서 저절로 만들지 않으므로 여기서 누른다 (lib/checkout-env.ts) */
 async function generateOrderPlan(formData: FormData) {
   'use server'
+  await requireAdmin()
   const db = supabaseServer()
   const orderId = String(formData.get('orderId'))
   const claimed = await claimGeneration(db, orderId, 'retry')
@@ -96,6 +106,7 @@ function failedHref(id: string, problems: string[]) {
  */
 async function generateTestPlan(formData: FormData) {
   'use server'
+  await requireAdmin()
   // 번호만 넣어도, 초안 주소를 통째로 붙여 넣어도 된다 — 안에서 번호만 꺼낸다
   const planId = String(formData.get('planId') ?? '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]
   if (!planId) redirect(`/admin?failed=test&why=${encodeURIComponent('초안 번호를 찾지 못했습니다 — 초안 주소를 그대로 붙여 넣어 보세요')}`)
@@ -124,7 +135,6 @@ async function generateTestPlan(formData: FormData) {
  */
 const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree', display: 'swap' })
 const card = 'rounded-[16px] bg-white p-5 shadow-[var(--m-shadow)]'
-const pill = 'rounded-full border border-[var(--m-ink)] px-4 py-1.5 text-sm font-medium text-[var(--m-ink)] transition-colors hover:bg-[var(--m-ink)] hover:text-white'
 const muted = 'text-[var(--m-ink-3)]'
 const link = 'text-[var(--m-ink)] underline underline-offset-4 decoration-[color-mix(in_srgb,currentColor_40%,transparent)] hover:decoration-current'
 
@@ -172,6 +182,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  await requireAdmin()
   const db = supabaseServer()
 
   // 전체 일정을 만들다 검사에 걸린 신청 (generateFullPlan 이 주소에 실어 보낸다)
@@ -340,9 +351,7 @@ export default async function AdminPage({
                   <form action={generateFullPlan}>
                     <input type="hidden" name="planId" value={c.plan_id} />
                     {/* 결제를 확인한 뒤에 누른다. 누르면 AI 요금이 나간다 */}
-                    <button type="submit" className={pill}>
-                      전체 일정 만들기
-                    </button>
+                    <PendingButton label="전체 일정 만들기" pendingLabel="만드는 중… 1~3분, 창을 닫지 마세요" />
                   </form>
                 ))}
 
