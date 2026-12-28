@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { claimGeneration, confirmOrder, createOrder, loadFullPlan, openFullPlan, purchasable, retryUnfinished, runGeneration, unfinished } from './checkout.ts'
-import { canAutoGenerate, checkoutOpen } from './checkout-env.ts'
+import { canAutoGenerate, checkoutOpen, isTestMode, testCheckoutOpen } from './checkout-env.ts'
 import { AUTO_RETRY_HOURS, FULL_PLAN_PRICE_KRW } from './orders.ts'
 import type { Generate } from './full-plan.ts'
 import { fakeDb } from './testing/fake-db.ts'
@@ -402,11 +402,16 @@ test('다른 종류(시험·진짜)의 주문은 건드리지 않는다', async 
 
 test('닫혀 있으면 주문을 만들지도, 승인하지도 않는다', async () => {
   const back = await startPayment()
-  setEnv({ ...LOCAL, NODE_ENV: 'production', VERCEL_ENV: 'production' })
-  assert.deepEqual(await createOrder(fake.client, { planId: PLAN, email: 'a@b.co', language: 'ko', agreed: true }), { ok: false, error: 'closed' })
-  assert.equal(fake.tables.orders.length, 1)
-  assert.equal((await confirmOrder(fake.client, PLAN, back)).state, 'failed')
-  assert.equal(toss.confirms.length, 0)
+  // 실제 사이트에 키가 없을 때, 그리고 진짜 키를 넣었지만 판매를 아직 열지 않았을 때(PAID_ORDERS_OPEN = false)
+  for (const env of [{}, keys('live')]) {
+    setEnv({ ...env, NODE_ENV: 'production', VERCEL_ENV: 'production' })
+    order().is_test = isTestMode() // 시험 주문이라서가 아니라 닫혀 있어서 막혀야 한다
+    assert.equal(testCheckoutOpen(), false)
+    assert.deepEqual(await createOrder(fake.client, { planId: PLAN, email: 'a@b.co', language: 'ko', agreed: true }), { ok: false, error: 'closed' })
+    assert.equal(fake.tables.orders.length, 1)
+    assert.equal((await confirmOrder(fake.client, PLAN, back)).state, 'failed')
+    assert.equal(toss.confirms.length, 0)
+  }
 })
 
 test('동의하지 않았거나 이메일이 틀리면 주문을 만들지 않는다', async () => {
@@ -419,12 +424,20 @@ test('동의하지 않았거나 이메일이 틀리면 주문을 만들지 않�
 
 test('어디서 결제가 열리는지', () => {
   const at = (env: Record<string, string>, open = false) => checkoutOpen(env, open)
-  assert.equal(at({ ...keys('live'), VERCEL_ENV: 'production' }), false)
+  assert.equal(at({ ...keys('live'), VERCEL_ENV: 'production' }), false) // 가장 중요하다: 열기 전에 진짜 돈이 나가지 않는다
   assert.equal(at({ ...keys('live'), VERCEL_ENV: 'production' }, true), true)
   assert.equal(at({ ...keys('test'), VERCEL_ENV: 'preview' }), true)
   assert.equal(at({ ...keys('test'), NODE_ENV: 'development' }), true)
   assert.equal(at({ ...keys('test'), NODE_ENV: 'production' }, true), false) // VERCEL_ENV 를 모른다
   assert.equal(at({ VERCEL_ENV: 'preview' }), false) // 키가 없다
   assert.equal(at({ ...keys('live'), VERCEL_ENV: 'preview' }), false) // 미리보기에서 진짜 돈이 나가지 않게
-  assert.equal(at({ TOSS_SECRET_KEY: 'live_sk', TOSS_CLIENT_KEY: 'test_ck', VERCEL_ENV: 'production' }, true), false)
+  assert.equal(at({ ...keys('live'), NODE_ENV: 'development' }, true), false)
+  assert.equal(at({ ...keys('live'), NODE_ENV: 'production' }, true), false) // VERCEL_ENV 를 모른다
+  for (const open of [false, true]) {
+    assert.equal(at({ ...keys('test'), VERCEL_ENV: 'production' }, open), true) // 카드사 심사용 시험 결제
+    assert.equal(testCheckoutOpen({ ...keys('test'), VERCEL_ENV: 'production' }), true)
+    assert.equal(at({ VERCEL_ENV: 'production' }, open), false)
+    assert.equal(at({ TOSS_SECRET_KEY: 'live_sk', TOSS_CLIENT_KEY: 'test_ck', VERCEL_ENV: 'production' }, open), false)
+    assert.equal(at({ TOSS_SECRET_KEY: 'test_sk', TOSS_CLIENT_KEY: 'live_ck', VERCEL_ENV: 'production' }, open), false)
+  }
 })

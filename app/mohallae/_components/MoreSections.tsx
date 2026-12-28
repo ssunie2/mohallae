@@ -2,7 +2,8 @@ import Link from "next/link";
 import base from "../mohallae.module.css";
 import styles from "../landing.module.css";
 import { FULL_PLAN_PRICE, PAID_ORDERS_OPEN } from "@/lib/orders";
-import { ask, chargedInWon, footer, nav, planHref, plans, steps, withLang, type Lang } from "../content";
+import { testCheckoutOpen } from "@/lib/checkout-env";
+import { ask, cardReview, chargedInWon, footer, nav, planHref, plans, steps, withLang, type Lang } from "../content";
 import BusinessInfo from "./BusinessInfo";
 import Wordmark from "./Wordmark";
 
@@ -73,19 +74,21 @@ export function Plans({ lang }: { lang: Lang }) {
 /**
  * '전체 일정' 칸 머리 — 옆 무료 칸과 같은 모양: 표 · 칸 이름 · 작은 글 · 값.
  * 카드 결제를 아직 열지 않아 '카드 결제 준비 중' 표를 단다 (뮤조 리뷰 2026-12-21). 결제를 열면(PAID_ORDERS_OPEN) 표는 저절로 빠진다.
+ * 시험 결제가 열려 있는 동안에는 '카드 결제 심사 중'이다 (오너 2026-12-29).
  */
 function PaidHead({ lang }: { lang: Lang }) {
   const { full } = plans;
+  const review = testCheckoutOpen();
   return (
     <div>
       <p className={styles.tagBar}>
-        {!PAID_ORDERS_OPEN && (
+        {(review || !PAID_ORDERS_OPEN) && (
           <span className={styles.soonTag}>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
               <path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            {full.soon[lang]}
+            {(review ? cardReview : full.soon)[lang]}
           </span>
         )}
       </p>
@@ -103,6 +106,7 @@ function PaidHead({ lang }: { lang: Lang }) {
 
 /** 이용 방법 세 칸 + 먼저 물어보고 싶은 사람에게 (자주 묻는 것 / 문의) */
 export function HowItWorks({ lang }: { lang: Lang }) {
+  const review = testCheckoutOpen();
   return (
     <section id="how" aria-labelledby="how-heading" className={styles.wrap}>
       <div className={styles.sh}>
@@ -118,7 +122,7 @@ export function HowItWorks({ lang }: { lang: Lang }) {
                 {i + 1}
               </span>
               <span>MOHALLAE</span>
-              <span>{s.tag[lang]}</span>
+              <span>{((review && s.reviewTag) || s.tag)[lang]}</span>
             </header>
             <h3>{s.title[lang]}</h3>
             <p>{s.body[lang]}</p>

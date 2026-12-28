@@ -258,8 +258,11 @@ export const samples = {
   ] as { id: string; who: Pair<string>; title: Pair<string>; photo: Slot }[],
 };
 
-/** 이용 방법 세 칸. tag 는 칸 오른쪽 위 꼬리표 */
-export const steps: { tag: Pair<string>; title: Pair<string>; body: Pair<string> }[] = [
+/** 시험 결제가 열려 있는 동안 '준비 중' 자리에 나가는 표. 열려 있는지는 서버만 알아서 고르는 일은 MoreSections.tsx 가 한다 */
+export const cardReview: Pair<string> = { ko: "카드 결제 심사 중", en: "Card payments under review" };
+
+/** 이용 방법 세 칸. tag 는 칸 오른쪽 위 꼬리표, reviewTag 는 시험 결제가 열려 있을 때의 꼬리표 */
+export const steps: { tag: Pair<string>; reviewTag?: Pair<string>; title: Pair<string>; body: Pair<string> }[] = [
   {
     tag: { ko: "2분", en: "2 min" },
     title: { ko: "질문에 답하세요", en: "Answer a few questions" },
@@ -279,6 +282,7 @@ export const steps: { tag: Pair<string>; title: Pair<string>; body: Pair<string>
   {
     // 카드 결제를 열면(lib/orders.ts) 표가 저절로 값으로 바뀐다 (뮤조 리뷰 2026-12-21)
     tag: PAID_ORDERS_OPEN ? { ko: FULL_PLAN_PRICE, en: FULL_PLAN_PRICE } : { ko: "결제 준비 중", en: "Coming soon" },
+    reviewTag: cardReview,
     title: { ko: "전체 일정으로 채우세요", en: "Fill it in with the full plan" },
     body: {
       ko: `초안의 여행을 자세히 채운 전체 일정은 ${FULL_PLAN_PRICE}예요. 모든 장소에 현지 팁이 붙어요.`,

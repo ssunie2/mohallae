@@ -43,6 +43,8 @@ export const checkoutCopy = {
   terms: { ko: "이용약관", en: "Terms" },
   privacy: { ko: "개인정보 처리방침", en: "Privacy policy" },
   testMode: { ko: "시험 결제입니다. 실제로 돈이 나가지 않습니다.", en: "This is a test payment. No money will be taken." },
+  // 배포된 곳의 시험 결제는 일정을 저절로 만들지 않는다 (lib/checkout-env.ts 의 canAutoGenerate)
+  testNoPlan: { ko: "전체 일정도 만들어지지 않습니다.", en: "No full plan will be made either." },
 
   // 이미 결제된 일정
   paidTitle: { ko: "이미 결제된 일정입니다", en: "This plan is already paid for" },
