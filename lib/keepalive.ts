@@ -15,3 +15,7 @@ export function keepaliveAllowed(authorization: string | null, secret: string | 
   if (!secret) return true
   return authorization === `Bearer ${secret}`
 }
+
+/** 돈이 드는 예약 실행(/api/generate-plans)용. 깨우기와 달리 **CRON_SECRET 이 없으면 아무도 못 부른다** */
+export const cronAllowed = (authorization: string | null, secret: string | undefined) =>
+  Boolean(secret) && keepaliveAllowed(authorization, secret)

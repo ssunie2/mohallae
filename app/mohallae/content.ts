@@ -14,7 +14,7 @@
  * 영어로 바뀐다(EN | 한국어 단추). 아무것도 안 붙이면 LANG 을 따른다.
  */
 import { LANG } from "@/lib/copy";
-import { FULL_PLAN_PRICE, PAID_ORDERS_OPEN } from "@/lib/orders";
+import { FULL_PLAN_PRICE, FULL_PLAN_PRICE_KRW_LABEL, PAID_ORDERS_OPEN } from "@/lib/orders";
 import type { Slot } from "./photo-ledger";
 
 export type Lang = "ko" | "en";
@@ -139,6 +139,12 @@ export const priceTile = {
     ko: "모든 장소의 현지 팁과 추천 장소, 비용 정리까지. 여행이 며칠이든 같아요.",
     en: "Tips at every stop, places to stay and eat, and a cost breakdown. The same however long your trip is.",
   },
+};
+
+/** 값($9.99) 가까이에 붙는 한 줄 — 카드에서 실제로 빠져나가는 돈은 원화다 */
+export const chargedInWon: Pair<string> = {
+  ko: `원화 ${FULL_PLAN_PRICE_KRW_LABEL}으로 결제돼요`,
+  en: `Charged as ${FULL_PLAN_PRICE_KRW_LABEL} in Korean won`,
 };
 
 export const tipLabel: Pair<string> = { ko: "현지 팁", en: "LOCAL TIP" };
@@ -357,5 +363,10 @@ export const footer = {
   tagline: "모할래? · what shall we do?",
   place: { ko: "대한민국 서울", en: "Seoul, Korea" },
   faq: { ko: "자주 묻는 것", en: "Questions" },
+  terms: { ko: "이용약관", en: "Terms" },
   privacy: { ko: "개인정보 처리방침", en: "Privacy" },
+  refund: { ko: "취소·환불", en: "Refunds" },
 };
+
+/** 손님이 메일을 보낼 주소 — 개인정보 처리방침 · 이용약관 · 취소·환불 규정이 같이 쓴다. */
+export const CONTACT_EMAIL = "hello@mohallae.com";

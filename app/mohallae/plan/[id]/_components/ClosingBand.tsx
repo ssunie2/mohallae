@@ -1,18 +1,17 @@
 import Link from "next/link";
 import type { FreeItinerary } from "@/lib/types";
-import { PAID_ORDERS_OPEN } from "@/lib/orders";
+import { checkoutOpen } from "@/lib/checkout-env";
 import base from "../../../mohallae.module.css";
 import styles from "../plan.module.css";
 import { draftCopy } from "../copy";
-import { nav, planHref, type Lang } from "../../../content";
+import { nav, planHref, withLang, type Lang } from "../../../content";
 import CopyLink from "./CopyLink";
 import Facts from "./Facts";
 
 /**
  * 닫는 띠 (시안 ③ 맨 아래). 왼쪽은 숙소·식당·예산, 오른쪽은 "팁 하나를 보셨습니다" 와 버튼 둘.
  *
- * '전체 일정 받기'는 **지금 쓰는 신청 화면(/plan/[id]/consult)** 으로 간다. 신청·결제 쪽은 이번 범위가 아니라
- * 손대지 않는다. 먼저 초안을 다 보여 준 다음에 파는 자리라서 화면 맨 끝에 둔다 (PRODUCT.md 원칙 2).
+ * '전체 일정 받기'는 결제 화면(/mohallae/plan/[id]/checkout)으로 간다. 먼저 초안을 다 보여 준 다음에 파는 자리라서 화면 맨 끝에 둔다 (PRODUCT.md 원칙 2).
  */
 export default function ClosingBand({
   planId,
@@ -31,6 +30,8 @@ export default function ClosingBand({
     { label: draftCopy.total[lang], value: trip.totalEstimate },
   ];
 
+  const open = checkoutOpen(); // 닫혀 있으면 '준비 중' (lib/checkout-env.ts)
+
   return (
     <section className={styles.band} aria-label={draftCopy.fullPlan[lang]}>
       <div className={`${styles.wrap} ${styles.bandInner}`}>
@@ -47,8 +48,8 @@ export default function ClosingBand({
             </div>
           ) : (
             <div className={styles.buttons}>
-              {PAID_ORDERS_OPEN ? (
-                <Link href={`/plan/${planId}/consult`} className={`${base.pillDark} ${styles.cta}`}>
+              {open ? (
+                <Link href={withLang(`/mohallae/plan/${planId}/checkout`, lang)} className={`${base.pillDark} ${styles.cta}`}>
                   {draftCopy.fullPlan[lang]}
                   <span aria-hidden="true" className="mx-2">
                     ·
@@ -59,6 +60,7 @@ export default function ClosingBand({
                 // 신청을 닫아 둔 동안 (lib/orders.ts, #89). 옛 결과 화면과 같은 글을 누를 수 없는 글로만 둔다
                 <p className={styles.oneTip}>{draftCopy.fullPlanClosed[lang]}</p>
               )}
+              {open && <p className={styles.keepLink}>{draftCopy.inWon[lang]}</p>}
               <CopyLink lang={lang} />
             </div>
           )}

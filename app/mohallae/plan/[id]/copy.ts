@@ -1,4 +1,4 @@
-import { FULL_PLAN_PRICE } from "@/lib/orders";
+import { FULL_PLAN_PRICE, FULL_PLAN_PRICE_KRW_LABEL } from "@/lib/orders";
 import type { Pair } from "../../content";
 
 /**
@@ -10,7 +10,9 @@ import type { Pair } from "../../content";
  */
 export const draftCopy = {
   freeDraft: { ko: "무료 초안", en: "Free draft" },
-  // 랜딩의 샘플 카드로 들어온 초안. 남의 여행이라 '무료 초안'·링크 보관·$25 버튼을 보이지 않는다
+  // 유료 전체 일정 화면의 위 막대 표시 (/mohallae/plan/[id]/full)
+  fullPlanLabel: { ko: "전체 일정", en: "Full plan" },
+  // 랜딩의 샘플 카드로 들어온 초안. 남의 여행이라 '무료 초안'·링크 보관·유료 버튼을 보이지 않는다
   sampleDraft: { ko: "샘플 초안", en: "Sample draft" },
   langLabel: { ko: "언어", en: "Language" },
   home: { ko: "mohallae 첫 화면", en: "mohallae home" },
@@ -40,6 +42,7 @@ export const draftCopy = {
   // 일정은 준비됐고 막힌 건 카드 결제뿐이라 그대로 말한다 (써니 · 뮤조 리뷰 2026-12-21. 전에는 '전체 일정은 준비 중')
   fullPlanClosed: { ko: "카드 결제를 준비 중입니다", en: "Card payment is coming soon" },
   price: FULL_PLAN_PRICE,
+  inWon: { ko: `원화 ${FULL_PLAN_PRICE_KRW_LABEL}으로 결제됩니다`, en: `Charged as ${FULL_PLAN_PRICE_KRW_LABEL} in Korean won` },
   copyLink: { ko: "링크 복사", en: "Copy link" },
   copied: { ko: "복사했습니다", en: "Copied" },
   copyFailed: {

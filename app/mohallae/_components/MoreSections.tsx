@@ -2,7 +2,8 @@ import Link from "next/link";
 import base from "../mohallae.module.css";
 import styles from "../landing.module.css";
 import { FULL_PLAN_PRICE, PAID_ORDERS_OPEN } from "@/lib/orders";
-import { ask, footer, nav, planHref, plans, steps, withLang, type Lang } from "../content";
+import { ask, chargedInWon, footer, nav, planHref, plans, steps, withLang, type Lang } from "../content";
+import BusinessInfo from "./BusinessInfo";
 import Wordmark from "./Wordmark";
 
 const Check = () => (
@@ -93,6 +94,7 @@ function PaidHead({ lang }: { lang: Lang }) {
         <p className={styles.priceNow}>
           <small>{full.anyLength[lang]}</small>
           <span className={styles.price}>{FULL_PLAN_PRICE}</span>
+          <small>{chargedInWon[lang]}</small>
         </p>
       </div>
     </div>
@@ -135,7 +137,7 @@ function Ask({ lang }: { lang: Lang }) {
         <b>{ask.question[lang]}</b>
         <p className={styles.l2}>
           <Link href={withLang("/mohallae/faq", lang)}>{ask.faq[lang]}</Link>
-          <Link href="/contact">{ask.contact[lang]}</Link>
+          <Link href={withLang("/mohallae/contact", lang)}>{ask.contact[lang]}</Link>
         </p>
       </div>
       <Link href={planHref(lang)} className={`${styles.btn} ${styles.btnAcc} ${styles.btnLg}`}>
@@ -148,41 +150,54 @@ function Ask({ lang }: { lang: Lang }) {
 /** 랜딩 꼬리말 (시안 21-5) */
 export function LandingFooter({ lang }: { lang: Lang }) {
   return (
-    <footer className={`${styles.wrap} ${styles.foot}`}>
-      <p>
-        {/* 로고 크기는 머리줄 로고와 같다 (써니 2026-11-14) */}
-        <Wordmark className={styles.brandMark} />
-        <span className={styles.footTag}>{footer.tagline}</span>
-      </p>
-      <nav aria-label={lang === "ko" ? "꼬리말" : "Footer"}>
-        <span>{footer.place[lang]}</span>
-        <Link href={withLang("/mohallae/faq", lang)}>{footer.faq[lang]}</Link>
-        <Link href={withLang("/mohallae/privacy", lang)}>{footer.privacy[lang]}</Link>
-      </nav>
+    <footer className={styles.wrap}>
+      <div className={styles.foot}>
+        <p>
+          {/* 로고 크기는 머리줄 로고와 같다 (써니 2026-11-14) */}
+          <Wordmark className={styles.brandMark} />
+          <span className={styles.footTag}>{footer.tagline}</span>
+        </p>
+        <nav aria-label={lang === "ko" ? "꼬리말" : "Footer"}>
+          <span>{footer.place[lang]}</span>
+          <Link href={withLang("/mohallae/faq", lang)}>{footer.faq[lang]}</Link>
+          <Link href={withLang("/mohallae/terms", lang)}>{footer.terms[lang]}</Link>
+          <Link href={withLang("/mohallae/privacy", lang)}>{footer.privacy[lang]}</Link>
+          <Link href={withLang("/mohallae/refund", lang)}>{footer.refund[lang]}</Link>
+        </nav>
+      </div>
+      <BusinessInfo lang={lang} className={styles.footBiz} />
     </footer>
   );
 }
 
-/** 자주 묻는 것 · 개인정보 처리방침 화면의 꼬리말 (그 화면들은 아직 이전 모양) */
+/** 자주 묻는 것 · 개인정보 처리방침 · 이용약관 · 문의 화면의 꼬리말 */
 export function Footer({ lang }: { lang: Lang }) {
   return (
     <footer className="border-t border-[var(--m-line)]">
-      <div className={`${base.wrap} flex flex-col gap-3 py-8 text-[13.5px] text-[var(--m-ink-3)] sm:flex-row sm:items-center sm:justify-between`}>
+      <div className={`${base.wrap} flex flex-col gap-3 pt-8 text-[13.5px] text-[var(--m-ink-3)] sm:flex-row sm:items-center sm:justify-between`}>
         <p className="flex items-baseline gap-3">
           {/* 로고 크기는 위 막대(SubHeader) 로고와 같다. 문구는 PC 에서는 위 막대 로고 옆에 있다 (써니 2026-11-14) */}
           <Wordmark className="h-[24px] self-center md:h-[30px]" />
           <span className="min-[1001px]:hidden">{footer.tagline}</span>
         </p>
-        <p className="flex items-center gap-5">
+        {/* 네 칸이라 좁은 폰에서는 다음 줄로 넘어가게 둔다 */}
+        <p className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <span>{footer.place[lang]}</span>
           <Link href={withLang("/mohallae/faq", lang)} className={base.textLink}>
             {footer.faq[lang]}
           </Link>
+          <Link href={withLang("/mohallae/terms", lang)} className={base.textLink}>
+            {footer.terms[lang]}
+          </Link>
           <Link href={withLang("/mohallae/privacy", lang)} className={base.textLink}>
             {footer.privacy[lang]}
           </Link>
+          <Link href={withLang("/mohallae/refund", lang)} className={base.textLink}>
+            {footer.refund[lang]}
+          </Link>
         </p>
       </div>
+      <BusinessInfo lang={lang} className={`${base.wrap} pt-4 pb-8 text-[13.5px] text-[var(--m-ink-3)]`} />
     </footer>
   );
 }

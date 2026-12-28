@@ -1,13 +1,19 @@
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
+import { isAdmin } from '@/lib/admin-auth'
 import { supabaseServer } from '@/lib/supabase-server'
-import { AiError, generateJson } from '@/lib/ai'
-import { buildFullPlanPrompt, fullItinerarySchema } from '@/lib/prompt'
-import { checkFullPlan } from '@/lib/check-full-plan'
-import { fixCosts } from '@/lib/money'
-import type { ConsultationStatus, FullItinerary, Plan } from '@/lib/types'
+import { claimGeneration, runGeneration, unfinished } from '@/lib/checkout'
+import { canAutoGenerate } from '@/lib/checkout-env'
+import { ensureAccessKey, failureReason, makeFullPlan } from '@/lib/full-plan'
+import { AUTO_RETRY_HOURS } from '@/lib/orders'
+import type { ConsultationStatus, Order } from '@/lib/types'
+import { fullPlanHref } from '../mohallae/plan/[id]/format'
+import { PendingButton } from './PendingButton'
+import { Figtree } from 'next/font/google'
+import base from '../mohallae/mohallae.module.css'
 
-// 유료 일정 생성에 시간이 걸린다. 무료보다 내용이 많아 더 걸린다. AI 에는 그중 280초를 준다(lib/ai.ts)
+// 유료 일정 생성에 시간이 걸린다. 무료보다 내용이 많아 더 걸린다. AI 에는 그중 270초를 준다(lib/full-plan.ts)
 export const maxDuration = 300
 
 // 항상 최신을 읽는다. 신청 목록은 미리 만들어두면 안 된다.
@@ -20,8 +26,29 @@ const STATUS_LABEL: Record<ConsultationStatus, string> = {
   cancelled: '취소',
 }
 
+const ORDER_LABEL: Record<Order['status'], string> = {
+  pending: '결제 전',
+  confirming: '확인 중',
+  paid: '결제됨',
+  failed: '실패',
+  refunded: '환불됨',
+}
+
+const GENERATION_LABEL: Record<Order['generation'], string> = {
+  none: '일정 아직 안 만듦',
+  running: '일정 만드는 중',
+  done: '일정 만듦',
+  failed: '일정 만들기 실패',
+}
+
+/** proxy.ts 의 matcher 가 바뀌어도 열리지 않게, 화면과 서버 액션이 저마다 맨 앞에서 한 번 더 확인한다 */
+async function requireAdmin() {
+  if (!isAdmin((await headers()).get('authorization'))) notFound()
+}
+
 async function updateStatus(formData: FormData) {
   'use server'
+  await requireAdmin()
   const id = String(formData.get('id'))
   const status = String(formData.get('status')) as ConsultationStatus
 
@@ -39,73 +66,108 @@ async function updateStatus(formData: FormData) {
 }
 
 /**
- * 유료 전체 일정을 만든다.
+ * 유료 전체 일정을 만든다. 만드는 일은 lib/full-plan.ts 의 makeFullPlan 이 한다 (결제 뒤 자동 생성과 같은 함수).
  *
  * **결제를 확인한 뒤 우리가 직접 누른다.** 손님이 보는 화면에는 이 버튼이 없다 —
  * 공개된 곳에 두면 아무나 눌러서 AI 요금이 그대로 나간다.
- * 토스 계약(#23)이 끝나면 이 자리를 결제 승인 신호로 바꾸면 된다.
- *
- * 손님이 본 **무료 초안을 같이 넘겨서**, 유료 일정이 그 초안의 자세한 버전이 되게 한다 (써니 요청 2026-10-11).
- * 만든 뒤 약속(날 수, 모든 정거장의 팁, 초안의 장소)을 지켰는지 확인하고, 못 지켰으면 **저장하지 않는다** —
- * 저장하는 순간 아래에 '손님에게 보낼 링크'가 생기기 때문이다. 다음 회사의 AI 로 다시 만들어 보고(lib/ai.ts), 그래도 안 되면 이유를 화면에 띄운다.
+ * 못 만들었으면 저장하지 않고 이유를 화면에 띄운다. 저장하는 순간 '손님에게 보낼 링크'가 생기기 때문이다.
  */
 async function generateFullPlan(formData: FormData) {
   'use server'
+  await requireAdmin()
   const planId = String(formData.get('planId'))
-
-  const db = supabaseServer()
-  const { data, error } = await db.from('plans').select('*').eq('id', planId).maybeSingle()
-  if (error || !data) return
-
-  const plan = data as Plan
-  const draft = plan.itinerary // 만들다 실패한 초안이면 null — 그때는 예전처럼 폼 값만으로 만든다
-  const dayCount = plan.duration_days
-  const prompt = buildFullPlanPrompt(
-    {
-      destinations: plan.destinations,
-      startDate: plan.start_date,
-      durationDays: plan.duration_days,
-      travelers: plan.travelers,
-      budgetRange: plan.budget_range ?? undefined,
-      budgetPerPerson: plan.budget_per_person ?? undefined,
-      budgetCurrency: plan.budget_currency,
-      styles: plan.styles,
-      audience: plan.audience ?? undefined,
-      pace: plan.pace ?? undefined,
-      visitedBefore: plan.visited_before ?? undefined,
-      transport: plan.transport ?? undefined,
-      stayArea: plan.stay_area ?? undefined,
-      dayRhythm: plan.day_rhythm ?? undefined,
-      occasion: plan.occasion ?? undefined,
-      avoid: plan.avoid ?? undefined,
-      dietary: plan.dietary ?? undefined,
-      language: plan.language,
-    },
-    draft
-  )
-
-  let problems: string[]
-  try {
-    const full = await generateJson<FullItinerary>(prompt, fullItinerarySchema(dayCount), {
-      fix: fixCosts,
-      check: (made) => checkFullPlan(made, dayCount, draft),
-    })
-    const { error: saveError } = await db.from('plans').update({ full_itinerary: full }).eq('id', planId)
-    if (saveError) console.error('유료 일정 저장 실패:', planId, saveError.message)
-    revalidatePath('/admin')
-    return
-  } catch (e) {
-    if (!(e instanceof AiError)) throw e
-    problems = e.problems ?? [e.message]
-    console.error('유료 일정 만들기 실패:', planId, e.message)
-  }
-
-  // 저장하지 않았으니 버튼이 그대로 있다 — 이유를 그 신청 옆에 보여 준다
-  redirect(`/admin?failed=${planId}&why=${encodeURIComponent(problems.slice(0, 3).join(' · '))}`)
+  const problems = await makeFullPlan(supabaseServer(), planId).catch((e) => {
+    const why = failureReason(e)
+    console.error('유료 일정 만들기 실패:', planId, why)
+    return [why]
+  })
+  if (problems.length > 0) redirect(failedHref(planId, problems))
+  revalidatePath('/admin')
 }
 
-function when(iso: string) {
-  return new Date(iso).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })
+/** 결제된 주문의 일정을 만든다. 시험 결제는 배포된 곳에서 저절로 만들지 않으므로 여기서 누른다 (lib/checkout-env.ts) */
+async function generateOrderPlan(formData: FormData) {
+  'use server'
+  await requireAdmin()
+  const db = supabaseServer()
+  const orderId = String(formData.get('orderId'))
+  const claimed = await claimGeneration(db, orderId, 'retry')
+  const problems = claimed ? await runGeneration(db, claimed) : ['이미 만드는 중이거나 만들 수 없는 주문입니다']
+  if (problems.length > 0) redirect(failedHref(orderId, problems))
+  revalidatePath('/admin')
+}
+
+/** 이유를 주소에 실어 그 신청(주문) 옆에 보여 준다 */
+function failedHref(id: string, problems: string[]) {
+  return `/admin?failed=${encodeURIComponent(id)}&why=${encodeURIComponent(problems.slice(0, 3).join(' · '))}`
+}
+
+/**
+ * **시험용** — 손님 신청 없이 초안 번호만으로 유료 일정을 만든다 (써니 2026-12-01: 유료 일정을 한 번도 못 봤다).
+ * 유료 주문이 닫혀 있어(lib/orders.ts) 상담 신청 칸이 생기지 않으니, 위 목록에는 누를 버튼이 없다.
+ * 만드는 방식은 손님 신청 때와 똑같다(generateFullPlan) — 다 되면 결과 화면으로 바로 간다.
+ * 관리자 비밀번호 뒤에만 있다. 누를 때마다 AI 요금이 나간다.
+ */
+async function generateTestPlan(formData: FormData) {
+  'use server'
+  await requireAdmin()
+  // 번호만 넣어도, 초안 주소를 통째로 붙여 넣어도 된다 — 안에서 번호만 꺼낸다
+  const planId = String(formData.get('planId') ?? '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]
+  if (!planId) redirect(`/admin?failed=test&why=${encodeURIComponent('초안 번호를 찾지 못했습니다 — 초안 주소를 그대로 붙여 넣어 보세요')}`)
+  const form = new FormData()
+  form.set('planId', planId)
+  await generateFullPlan(form)
+  // 못 만들었으면 generateFullPlan 이 /admin?failed= 로 보낸다. 여기까지 왔으면 저장됐다
+  redirect(fullPlanHref(planId, (await ensureAccessKey(supabaseServer(), planId)) ?? '', 'ko'))
+}
+
+/**
+ * 색·글꼴만 새 디자인(/mohallae)처럼 — 흰 바탕, 남색 글자, Figtree (써니 2026-12-05 "관리자는 색·글꼴만").
+ * 구성은 그대로다. 색 이름(--m-ink …)은 mohallae.module.css 의 .page 에서 물려받는다.
+ * 예전엔 dark: 이름표가 있어서 기기가 다크 모드면 버튼이 검게 바뀌었다 — 흰 바탕 하나로만 그리므로 뺐다.
+ */
+const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree', display: 'swap' })
+const card = 'rounded-[16px] bg-white p-5 shadow-[var(--m-shadow)]'
+const muted = 'text-[var(--m-ink-3)]'
+const link = 'text-[var(--m-ink)] underline underline-offset-4 decoration-[color-mix(in_srgb,currentColor_40%,transparent)] hover:decoration-current'
+
+function when(at: string | number) {
+  // Vercel 서버의 시계는 UTC 다. 적어 주지 않으면 9시간 이르게 보인다
+  return new Date(at).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Seoul' })
+}
+
+/** 결제됐는데 일정이 없는 주문의 사정: 시도 횟수 · 마지막 실패 이유 · 다음 시도 시각 */
+function UnfinishedNote({ order }: { order: Order }) {
+  const { state, nextAt, due, cutOff } = unfinished(order)
+  const auto = canAutoGenerate(order)
+  const next =
+    state === 'running' ? '지금 만드는 중'
+    : !auto ? '없음 (시험 결제는 저절로 만들지 않습니다)'
+    : due ? '곧 (5분 안)'
+    : nextAt === null ? `없음 (결제 뒤 ${AUTO_RETRY_HOURS}시간까지만 저절로 만듭니다)`
+    : when(nextAt)
+  return (
+    <>
+      {state === 'refund-due' && (
+        <p className="mt-3 text-sm font-semibold text-[var(--m-red)]">
+          {order.is_test ? `${AUTO_RETRY_HOURS}시간이 지났습니다. 시험 결제라 돌려줄 돈은 없습니다.` : (
+            <>
+              환불해 주세요 — 결제하고 {AUTO_RETRY_HOURS}시간이 지나도록 일정을 만들지 못했습니다. 손님의 요청이 없어도 결제한 날부터 3영업일 안에 돌려드려야 합니다.{' '}
+              <a href="https://app.tosspayments.com" className="underline underline-offset-4">토스 상점관리자</a>에서 결제를 취소하면 몇 분 뒤 여기에 ‘환불됨’으로 바뀝니다.
+            </>
+          )}
+        </p>
+      )}
+      <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+        <dt className={muted}>시도 횟수</dt>
+        <dd>{order.generation_attempts}번</dd>
+        <dt className={muted}>마지막 실패 이유</dt>
+        <dd className="break-words">{cutOff ? '만들다가 서버가 끊겼습니다' : (order.generation_error ?? '—')}</dd>
+        <dt className={muted}>다음 시도</dt>
+        <dd>{next}</dd>
+      </dl>
+    </>
+  )
 }
 
 export default async function AdminPage({
@@ -113,6 +175,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  await requireAdmin()
   const db = supabaseServer()
 
   // 전체 일정을 만들다 검사에 걸린 신청 (generateFullPlan 이 주소에 실어 보낸다)
@@ -120,63 +183,168 @@ export default async function AdminPage({
   const failedPlan = typeof query.failed === 'string' ? query.failed : null
   const failedWhy = typeof query.why === 'string' ? query.why : ''
 
-  const [consultations, inquiries] = await Promise.all([
+  const [consultations, inquiries, orders, unmade] = await Promise.all([
     db
       .from('consultations')
       .select('id, created_at, name, email, messenger, message, status, plan_id')
       .order('created_at', { ascending: false }),
     db.from('inquiries').select('id, created_at, email, message').order('created_at', { ascending: false }),
+    db.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
+    // 아래 목록은 최근 100개뿐이라, 일정이 안 나온 주문은 따로 읽는다
+    db.from('orders').select('*').eq('status', 'paid').neq('generation', 'done').order('paid_at'),
   ])
 
   // 어떤 초안이 이미 유료 일정까지 만들어졌는지. 버튼을 두 번 눌러 요금이 두 번 나가는 걸 막는다.
-  const { data: ready } = await db.from('plans').select('id').not('full_itinerary', 'is', null)
-  const fullPlanReady = new Set((ready ?? []).map((p) => p.id))
+  // 열쇠도 같이 가져온다 — 링크에 붙이지 않으면 우리도 못 연다.
+  const ready = await db.from('plans').select('id, full_access_key').not('full_itinerary', 'is', null)
+  // 열쇠 칸이 아직 DB 에 없으면(마이그레이션 적용 전) 번호만이라도 읽는다. 이미 만든 일정에 버튼이 다시 뜨지 않게
+  const readyRows: { id: string; full_access_key?: string | null }[] =
+    ready.data ?? (await db.from('plans').select('id').not('full_itinerary', 'is', null)).data ?? []
+  // 열쇠가 생기기 전에 만든 일정은 열쇠가 비어 있다. 여기서 채워야 링크가 열린다
+  if (ready.data) await Promise.all(readyRows.filter((p) => !p.full_access_key).map(async (p) => { p.full_access_key = await ensureAccessKey(db, p.id) }))
+  const fullPlanLink = new Map(readyRows.map((p) => [p.id, fullPlanHref(p.id, p.full_access_key ?? '', 'ko')]))
+  // 일정이 있는데 '만듦'만 못 적은 주문은 뺀다
+  const unmadeRows = ((unmade.data ?? []) as Order[]).filter((o) => !fullPlanLink.has(o.plan_id ?? ''))
+  const orderRows = ((orders.data ?? []) as Order[]).filter((o) => !unmadeRows.some((u) => u.id === o.id))
+  // 시험용 칸에서 만들다 실패한 경우 — 신청 목록에 없는 초안이면 시험용 칸 아래에 이유를 띄운다
+  const testFailed = failedPlan !== null && !consultations.data?.some((c) => c.plan_id === failedPlan) && ![...unmadeRows, ...orderRows].some((o) => o.id === failedPlan)
+
+  const orderCard = (o: Order) => (
+    <li key={o.id} className={card}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <strong>{ORDER_LABEL[o.status]}</strong>
+        {o.is_test && <span className="rounded-full bg-[var(--m-band)] px-2.5 py-0.5 text-xs font-semibold">시험 결제</span>}
+        <a href={`mailto:${o.email}`} className={`break-all ${link}`}>
+          {o.email}
+        </a>
+        <span>₩{o.amount.toLocaleString('ko-KR')}</span>
+        <span className={`ml-auto text-sm ${muted}`}>{when(o.created_at)}</span>
+      </div>
+      <p className={`mt-2 text-sm ${muted}`}>
+        결제 {o.paid_at ? when(o.paid_at) : '—'} · 처음 연 시각 {o.opened_at ? when(o.opened_at) : '—'}
+        {o.status === 'paid' && ` · ${GENERATION_LABEL[o.generation]}`}
+      </p>
+      {unmadeRows.includes(o) && <UnfinishedNote order={o} />}
+      <p className={`mt-1 break-all text-xs ${muted}`}>주문 번호 {o.id}</p>
+
+      {o.plan_id && (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <a href={`/mohallae/plan/${o.plan_id}`} className={`text-sm ${link}`}>
+            이 손님이 본 초안
+          </a>
+          {fullPlanLink.has(o.plan_id) ? (
+            <a href={fullPlanLink.get(o.plan_id)} className={`text-sm font-semibold ${link}`}>
+              전체 일정 (손님이 보는 화면)
+            </a>
+          ) : (
+            o.status === 'paid' && (
+              <form action={generateOrderPlan}>
+                <input type="hidden" name="orderId" value={o.id} />
+                <PendingButton label={o.generation_attempts > 0 ? '지금 다시 만들기' : '지금 만들기'} pendingLabel="만드는 중… 1~3분, 창을 닫지 마세요" />
+              </form>
+            )
+          )}
+        </div>
+      )}
+      {o.id === failedPlan && (
+        <p role="alert" className="mt-3 text-sm text-[var(--m-red)]">
+          못 만들었습니다: {failedWhy}
+        </p>
+      )}
+    </li>
+  )
 
   return (
-    <main className="mx-auto max-w-5xl p-6 font-sans">
-      <h1 className="text-2xl font-bold">관리자</h1>
+    <div className={`${base.page} ${figtree.variable} flex-1`}>
+    <main className="mx-auto max-w-5xl px-6 py-10">
+      <h1 className="text-[32px] font-extrabold tracking-[-0.02em]">관리자</h1>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">
-          상담 신청 <span className="text-gray-500">({consultations.data?.length ?? 0})</span>
+        <h2 className="text-lg font-bold">
+          결제했는데 일정이 안 나온 주문 <span className={muted}>({unmadeRows.length})</span>
+        </h2>
+        {!process.env.CRON_SECRET && (
+          <p role="alert" className="mt-2 text-sm text-[var(--m-red)]">
+            Vercel 에 CRON_SECRET 값이 없어서 저절로 다시 만들지 않습니다. 값을 넣고 다시 배포해 주세요.
+          </p>
+        )}
+        {unmade.error ? (
+          <p className="mt-2 text-sm text-[var(--m-red)]">불러오지 못했습니다: {unmade.error.message}</p>
+        ) : unmadeRows.length === 0 ? (
+          <p className={`mt-2 ${muted}`}>없습니다. 결제된 주문은 모두 일정이 있습니다.</p>
+        ) : (
+          <ul className="mt-3 space-y-3">{unmadeRows.map(orderCard)}</ul>
+        )}
+      </section>
+
+      <section className="mt-8 rounded-[16px] border border-dashed border-[#d5d9e1] bg-[var(--m-band)] p-5">
+        <h2 className="text-lg font-semibold">시험용 유료 일정 만들기</h2>
+        <p className={`mt-1 text-sm ${muted}`}>
+          손님 신청 없이 초안으로 바로 만든다 — 초안 주소를 통째로 붙여 넣어도 된다. 누를 때마다 AI 요금이 나가고, 1~3분 걸린다.
+          칸이 비어 있으면 눌러도 넘어가지 않는다.
+        </p>
+        {testFailed && <p className="mt-2 text-sm text-[var(--m-red)]">못 만들었다: {failedWhy}</p>}
+        <form action={generateTestPlan} className="mt-3 flex flex-wrap gap-2">
+          {/* 예시 번호를 흐린 글씨로 넣어 뒀더니 이미 채워진 줄 알고 눌렀다 (써니 2026-12-04) — 예시는 글로만 */}
+          <input name="planId" required placeholder="여기에 초안 번호나 초안 주소를 붙여 넣으세요" className="min-w-0 flex-1 rounded-full border border-[#d5d9e1] bg-white px-4 py-1.5 text-sm focus:border-[var(--m-ink)] focus:outline-none" />
+          <PendingButton label="만들기" pendingLabel="만드는 중… 1~3분, 창을 닫지 마세요" />
+        </form>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-lg font-bold">
+          주문 <span className={muted}>({orderRows.length})</span>
         </h2>
 
-        {consultations.error && <p className="mt-2 text-red-600">불러오지 못했습니다: {consultations.error.message}</p>}
+        {orders.error && (
+          <p className="mt-2 text-sm text-[var(--m-red)]">불러오지 못했습니다 (주문 표가 아직 DB 에 없을 수 있습니다): {orders.error.message}</p>
+        )}
+        {!orders.error && orderRows.length === 0 && <p className={`mt-2 ${muted}`}>아직 주문이 없습니다.</p>}
 
-        {consultations.data?.length === 0 && <p className="mt-2 text-gray-500">아직 신청이 없습니다.</p>}
+        <ul className="mt-3 space-y-3">
+          {orderRows.map(orderCard)}
+        </ul>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-lg font-bold">
+          상담 신청 <span className={muted}>({consultations.data?.length ?? 0})</span>
+        </h2>
+
+        {consultations.error && <p className="mt-2 text-[var(--m-red)]">불러오지 못했습니다: {consultations.error.message}</p>}
+
+        {consultations.data?.length === 0 && <p className={`mt-2 ${muted}`}>아직 신청이 없습니다.</p>}
 
         <ul className="mt-3 space-y-3">
           {consultations.data?.map((c) => (
-            <li key={c.id} className="rounded border border-gray-300 p-4 dark:border-gray-700">
+            <li key={c.id} className={card}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <strong>{c.name}</strong>
-                <a href={`mailto:${c.email}`} className="text-blue-600 underline">
+                <a href={`mailto:${c.email}`} className={link}>
                   {c.email}
                 </a>
-                {c.messenger && <span className="text-gray-500">{c.messenger}</span>}
-                <span className="ml-auto text-sm text-gray-500">{when(c.created_at)}</span>
+                {c.messenger && <span className={muted}>{c.messenger}</span>}
+                <span className={`ml-auto text-sm ${muted}`}>{when(c.created_at)}</span>
               </div>
 
               {c.message && <p className="mt-2 whitespace-pre-wrap text-sm">{c.message}</p>}
 
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {c.plan_id && (
-                  <a href={`/plan/${c.plan_id}`} className="text-sm text-blue-600 underline">
+                  <a href={`/mohallae/plan/${c.plan_id}`} className={`text-sm ${link}`}>
                     이 손님이 본 초안
                   </a>
                 )}
 
-                {c.plan_id && (fullPlanReady.has(c.plan_id) ? (
-                  <a href={`/plan/${c.plan_id}/full`} className="text-sm font-semibold text-green-700 underline dark:text-green-500">
+                {c.plan_id && (fullPlanLink.has(c.plan_id) ? (
+                  <a href={fullPlanLink.get(c.plan_id)} className={`text-sm font-semibold ${link}`}>
                     전체 일정 보기 (손님에게 보낼 링크)
                   </a>
                 ) : (
                   <form action={generateFullPlan}>
                     <input type="hidden" name="planId" value={c.plan_id} />
                     {/* 결제를 확인한 뒤에 누른다. 누르면 AI 요금이 나간다 */}
-                    <button type="submit" className="rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100 dark:hover:bg-gray-800">
-                      전체 일정 만들기
-                    </button>
+                    <PendingButton label="전체 일정 만들기" pendingLabel="만드는 중… 1~3분, 창을 닫지 마세요" />
                   </form>
                 ))}
 
@@ -194,7 +362,7 @@ export default async function AdminPage({
                     name="status"
                     defaultValue={c.status}
                     autoComplete="off"
-                    className="rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-700 dark:bg-transparent"
+                    className="rounded-full border border-[#d5d9e1] bg-white px-3 py-1.5 text-sm"
                   >
                     {Object.entries(STATUS_LABEL).map(([value, label]) => (
                       <option key={value} value={value}>
@@ -202,15 +370,15 @@ export default async function AdminPage({
                       </option>
                     ))}
                   </select>
-                  <button type="submit" className="rounded bg-gray-900 px-3 py-1 text-sm text-white dark:bg-gray-100 dark:text-gray-900">
+                  <button type="submit" className="rounded-full bg-[var(--m-ink)] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#262d45]">
                     변경
                   </button>
                 </form>
               </div>
 
-              {c.plan_id && c.plan_id === failedPlan && !fullPlanReady.has(c.plan_id) && (
-                <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
-                  전체 일정을 만들지 못해 저장하지 않았습니다 — 손님에게 보낼 링크도 만들지 않았습니다.
+              {c.plan_id && c.plan_id === failedPlan && !fullPlanLink.has(c.plan_id) && (
+                <p role="alert" className="mt-3 text-sm text-[var(--m-red)]">
+                  전체 일정을 저장하지 않았습니다 — 손님에게 보낼 링크도 만들지 않았습니다.
                   <br />
                   이유: {failedWhy}. 버튼을 다시 눌러 보세요.
                 </p>
@@ -220,21 +388,21 @@ export default async function AdminPage({
         </ul>
       </section>
 
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold">
-          문의 <span className="text-gray-500">({inquiries.data?.length ?? 0})</span>
+      <section className="mt-12">
+        <h2 className="text-lg font-bold">
+          문의 <span className={muted}>({inquiries.data?.length ?? 0})</span>
         </h2>
 
-        {inquiries.data?.length === 0 && <p className="mt-2 text-gray-500">아직 문의가 없습니다.</p>}
+        {inquiries.data?.length === 0 && <p className={`mt-2 ${muted}`}>아직 문의가 없습니다.</p>}
 
         <ul className="mt-3 space-y-3">
           {inquiries.data?.map((q) => (
-            <li key={q.id} className="rounded border border-gray-300 p-4 dark:border-gray-700">
+            <li key={q.id} className={card}>
               <div className="flex items-center gap-3">
-                <a href={`mailto:${q.email}`} className="text-blue-600 underline">
+                <a href={`mailto:${q.email}`} className={link}>
                   {q.email}
                 </a>
-                <span className="ml-auto text-sm text-gray-500">{when(q.created_at)}</span>
+                <span className={`ml-auto text-sm ${muted}`}>{when(q.created_at)}</span>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm">{q.message}</p>
             </li>
@@ -242,5 +410,6 @@ export default async function AdminPage({
         </ul>
       </section>
     </main>
+    </div>
   )
 }

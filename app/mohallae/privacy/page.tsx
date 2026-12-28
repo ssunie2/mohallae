@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import styles from "../mohallae.module.css";
-import { langFrom, type Lang, type Pair } from "../content";
+import { BUSINESS } from "@/lib/business";
+import { CONTACT_EMAIL, langFrom, type Lang, type Pair } from "../content";
+import BusinessInfo from "../_components/BusinessInfo";
 import SubHeader from "../_components/SubHeader";
 import { Footer } from "../_components/MoreSections";
 
@@ -9,15 +11,17 @@ import { Footer } from "../_components/MoreSections";
  * 개인정보 처리방침 — 새 디자인 (/mohallae/privacy).
  *
  * 예전 화면(app/privacy)의 글을 **한 글자도 바꾸지 않고** 옮겼다. 바꾼 것은 모양뿐이다.
+ * 다른 곳은 하나 — 8장 연락처에 개인정보 보호 담당과 사업자 정보를 채웠다 (2026-12-27).
  * 예전 화면의 t({ ko, en }) 자리가 여기서는 pick({ ko, en }) 이다 — 순서도 같아서 두 파일을 나란히 놓고 대조할 수 있다.
  * 법적 문장을 고칠 일이 생기면 예전 화면이 남아 있는 동안은 두 파일을 같이 고친다.
  *
  * 언어는 주소로 정한다 (?lang=en → 영어). t() 는 주소를 모르므로 쓰지 않는다.
  */
 
-// TODO(출시 전): 사업자등록이 끝나면 상호·대표자·사업자등록번호·주소를 채운다.
-const CONTACT = "hello@mohallae.com";
-const UPDATED = "28 December 2026";
+// 사업자 정보(상호·대표자·등록번호 …)는 lib/business.ts 한 곳에서 바꾼다.
+// 메일 주소는 content.ts 의 CONTACT_EMAIL 한 곳에서 바꾼다 (취소·환불 규정과 같이 쓴다)
+const CONTACT = CONTACT_EMAIL;
+const UPDATED = "29 December 2026";
 
 const TITLE: Pair<string> = { ko: "개인정보 처리방침", en: "Privacy Policy" };
 const DESCRIPTION: Pair<string> = {
@@ -85,6 +89,25 @@ const collected: { when: Pair<string>; where: string; items: Pair<string[]>; not
     },
   },
   {
+    when: { ko: "전체 일정을 결제하실 때", en: "When you pay for a full plan" },
+    where: "/plan/[id]/checkout",
+    items: {
+      ko: [
+        "이메일 주소",
+        "주문 번호와 결제 금액, 토스페이먼츠의 결제 번호",
+        "환불 안내에 동의하신 시각, 결제하신 시각, 전체 일정을 처음 여신 시각",
+        "결제하신 초안에 대한 참조",
+      ],
+      en: [
+        "Your email address",
+        "Your order number, the amount, and Toss Payments' payment number",
+        "When you agreed to the refund notice, when you paid, and when you first opened the full plan",
+        "A reference to the draft you paid for",
+      ],
+    },
+    note: { ko: "카드 번호는 저희가 받지도 저장하지도 않습니다. 토스페이먼츠의 결제창에 직접 적으십니다.", en: "We never receive or store your card number. You type it directly into the Toss Payments window." },
+  },
+  {
     when: { ko: "문의를 보내실 때", en: "When you send us a question" },
     where: "/contact",
     items: { ko: ["이메일 주소", "내용란에 적으신 것"], en: ["Your email address", "Anything you write in the message box"] },
@@ -104,18 +127,23 @@ const processors: { name: string; role: Pair<string>; where: Pair<string> }[] = 
   },
   {
     name: "Google (Vertex AI)",
-    role: { ko: "보내주신 여행 정보로 일정을 작성", en: "Writes your itinerary from the trip details you submit" },
+    role: { ko: "보내주신 여행 정보로 무료 초안과 전체 일정을 작성", en: "Writes your free draft and full plan from the trip details you submit" },
     where: { ko: "미국", en: "United States" },
   },
   {
     name: "OpenAI",
-    role: { ko: "보내주신 여행 정보로 일정을 작성", en: "Writes your itinerary from the trip details you submit" },
+    role: { ko: "보내주신 여행 정보로 무료 초안과 전체 일정을 작성", en: "Writes your free draft and full plan from the trip details you submit" },
     where: { ko: "미국", en: "United States" },
   },
   {
     name: "Anthropic",
-    role: { ko: "보내주신 여행 정보로 일정을 작성", en: "Writes your itinerary from the trip details you submit" },
+    role: { ko: "보내주신 여행 정보로 무료 초안과 전체 일정을 작성", en: "Writes your free draft and full plan from the trip details you submit" },
     where: { ko: "미국", en: "United States" },
+  },
+  {
+    name: "Toss Payments (토스페이먼츠)",
+    role: { ko: "카드 결제 처리와 환불", en: "Processes card payments and refunds" },
+    where: { ko: "대한민국", en: "South Korea" },
   },
   {
     name: "Zoho (Zoho Mail)",
@@ -204,7 +232,7 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
 
             <Section id="sharing" lang={lang}>
               <p className="mt-4">
-                {pick({ ko: "이 서비스를 운영하는 데 여섯 곳을 씁니다. 각자 맡은 부분을 제공하기 위해서만 정보를 다룹니다.", en: "We use six companies to run this service. They only handle your details in order to provide their part of it." })}
+                {pick({ ko: "이 서비스를 운영하는 데 일곱 곳을 씁니다. 각자 맡은 부분을 제공하기 위해서만 정보를 다룹니다.", en: "We use seven companies to run this service. They only handle your details in order to provide their part of it." })}
               </p>
               {/* 표가 자리보다 넓어지면(아주 좁은 폰, 글자 확대) 가로로 밀어 본다. 390 폭 폰에서는 세 칸이 다 들어간다 */}
               <div className="mt-5 overflow-x-auto">
@@ -270,11 +298,13 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
                       ko: [
                         ["무료 초안", "만들어진 날로부터 12개월"],
                         ["전체 일정 신청", "마지막으로 연락한 뒤 3년"],
+                        ["주문·결제 기록 (이메일, 주문 번호, 금액, 동의·결제·열람 시각)", "5년 (전자상거래법 시행령 제6조)"],
                         ["문의 폼으로 보낸 질문", "1년"],
                       ],
                       en: [
                         ["Free drafts", "12 months from the day it was created"],
                         ["Consultation requests", "3 years after we last spoke"],
+                        ["Order and payment records (email, order number, amount, and when you agreed, paid and opened)", "5 years (Korean E-Commerce Act, Enforcement Decree Article 6)"],
                         ["Questions sent through the contact form", "1 year"],
                       ],
                     }).map(([what, how]) => (
@@ -333,8 +363,10 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
             </Section>
 
             <Section id="contact" lang={lang}>
-              {/* TODO(출시 전): 사업자등록 후 상호·대표자·등록번호·주소를 여기에 넣는다. */}
-              <p className="mt-4">mohallae — {mail}</p>
+              <p className="mt-4">
+                {pick({ ko: "개인정보 보호 담당", en: "Privacy contact" })}: {BUSINESS.name[lang]} — {mail}
+              </p>
+              <BusinessInfo lang={lang} className="mt-4 flex-col" />
               <p className="mt-4">
                 {pick({ ko: "저희가 문제를 해결해 드리지 못하면 한국인터넷진흥원 개인정보 침해신고센터(privacy.go.kr, 118)에, 유럽이나 영국에 계시면 해당 국가의 개인정보 감독기구에 신고하실 수 있습니다.", en: "If we do not resolve your concern, you can complain to the Korea Internet & Security Agency Privacy Center (privacy.go.kr, 118) or, if you are in Europe or the UK, to your national data protection authority." })}
               </p>

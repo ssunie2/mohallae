@@ -96,29 +96,10 @@ export default async function ConsultPage({
     </div>
   );
 
-  // 신청을 닫아 둔 동안 (써니 결정 2026-10-11, lib/orders.ts). 폼 대신 안내만 둔다
-  if (!PAID_ORDERS_OPEN) {
-    return shell(
-      <>
-        <h1 className="font-[family-name:var(--font-display)] text-[clamp(2rem,5vw,3rem)] leading-tight tracking-tight">
-          {t({ ko: "카드 결제를 준비 중입니다.", en: "Card payment is coming soon." })}
-        </h1>
-        <p className="mt-5 text-lg leading-relaxed text-[var(--c-text-2)]">
-          {t({
-            ko: "지금은 신청을 받지 않습니다. 준비가 끝나면 이 화면에서 신청하실 수 있습니다.",
-            en: "We’re not taking orders for it right now. Once it’s ready, you can get it right here.",
-          })}
-        </p>
-        <p className="mt-8 leading-relaxed text-[var(--c-text-2)]">
-          {t({ ko: "무료 초안은 그대로 있습니다 —", en: "Your free draft stays where it is —" })}{" "}
-          <Link href={`/plan/${plan.id}`} className="underline underline-offset-4 hover:text-[var(--c-accent)]">
-            {t({ ko: "이 링크를 보관하세요", en: "keep this link" })}
-          </Link>
-          .
-        </p>
-      </>
-    );
-  }
+  // 신청을 닫아 둔 동안 (써니 결정 2026-10-11, lib/orders.ts) — 예전 디자인의 안내 화면 대신
+  // 새 디자인의 무료 초안 화면으로 보낸다. 그 화면이 '전체 일정은 준비 중입니다'를 이미 보여 준다 (써니 2026-12-05).
+  // 신청을 다시 열 때는 결제 흐름을 새 디자인으로 만들면서 이 줄을 지운다.
+  if (!PAID_ORDERS_OPEN) redirect(`/mohallae/plan/${plan.id}`);
 
   if (sent) {
     return shell(
@@ -151,8 +132,8 @@ export default async function ConsultPage({
       </h1>
       <p className="mt-5 leading-relaxed text-[var(--c-text-2)]">
         {t({
-          ko: "알려주신 정보로 시간을 가장 덜 버리는 동선과 예산이 가장 잘 쓰이는 지점을 계산합니다. 모든 정거장에 팁, 숙소 다섯 곳과 식당 다섯 곳, 비용 분해, 그리고 무엇을 언제 예약하면 되는지 — 한국 전화로만 받는 곳까지 알려드립니다.",
-          en: "We take what you told us and work out the route that wastes the least time, and where your money goes furthest. A tip at every stop, five places to stay and five to eat, costs broken down, and exactly what to book and when — including the places that only take Korean phone reservations.",
+          ko: "알려주신 정보로 시간을 가장 덜 버리는 동선과 예산이 가장 잘 쓰이는 지점을 계산합니다. 모든 정거장에 팁, 숙소 다섯 곳과 식당 다섯 곳, 비용 분해까지 담고, 미리 예약해야 하는 곳을 장소마다 표시해 드립니다.",
+          en: "We take what you told us and work out the route that wastes the least time, and where your money goes furthest. A tip at every stop, five places to stay and five to eat, and costs broken down. It also marks which stops you need to book ahead.",
         })}
       </p>
       {/* 규칙 6번: 사람이 상담하지 않는다. 사람이 답장한다는 약속을 두면 안 된다 */}
@@ -165,8 +146,8 @@ export default async function ConsultPage({
       {/* 우리는 여행업자가 아니다. 예약은 손님이 직접 한다 — 이 선을 손님에게도 분명히 해둔다 */}
       <p className="mt-3 leading-relaxed text-[var(--c-text-3)]">
         {t({
-          ko: "저희는 계획을 세우고, 예약은 손님이 하십니다. 숙소·식당·입장권을 대신 예약해 드리거나 그 대금을 받지 않습니다 — 무엇을 어떻게 예약하면 되는지 알려드립니다.",
-          en: "We plan; you book. We don't make reservations for you or take payment for hotels, restaurants or tickets — we tell you exactly what to book and how.",
+          ko: "저희는 계획을 세우고, 예약은 손님이 하십니다. 숙소·식당·입장권을 대신 예약해 드리거나 그 대금을 받지 않습니다 — 전체 일정에는 미리 예약해야 하는 곳을 표시해 드립니다.",
+          en: "We plan; you book. We don't make reservations for you or take payment for hotels, restaurants or tickets — the full plan marks which stops you need to book ahead.",
         })}
       </p>
 

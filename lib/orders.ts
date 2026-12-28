@@ -13,6 +13,7 @@
  * 그래서 닫힌 화면의 글은 '카드 결제를 준비 중입니다' 이고, 첫 화면 유료 칸에도 같은 표가 붙는다.
  *
  * 열 때는 이 값을 true 로 바꾸는 PR 하나면 된다 — 두 화면과 첫 화면의 '결제 준비 중' 표가 같이 바뀐다.
+ * 이 값은 **실제 사이트**에만 쓰인다. 미리보기와 로컬에서도 열지는 lib/checkout-env.ts 가 정한다.
  */
 export const PAID_ORDERS_OPEN: boolean = false
 
@@ -21,3 +22,16 @@ export const PAID_ORDERS_OPEN: boolean = false
  * 예전 값을 나란히 적거나 줄을 그어 보여 주지 않는다 — 그 값으로 판 적이 없어서 거짓 표시가 된다 (표시광고법).
  */
 export const FULL_PLAN_PRICE = "$9.99"
+
+/**
+ * 카드에서 실제로 빠져나가는 원화 금액. 토스 카드 결제는 원화만 된다.
+ * 오너가 확정한 값이다 (2026-12-27).
+ */
+export const FULL_PLAN_PRICE_KRW = 13_300
+export const FULL_PLAN_PRICE_KRW_LABEL = `₩${FULL_PLAN_PRICE_KRW.toLocaleString('en-US')}`
+
+/**
+ * 결제하고 이 시간이 지나도 전체 일정을 만들지 못하면, 저절로 만들기를 멈추고 **요청이 없어도 전액 돌려준다** (오너 2026-12-28).
+ * 서버 · 관리자 화면 · 손님 화면 · 환불 규정이 모두 이 값을 쓴다. 바꿀 때는 이 숫자만 고친다.
+ */
+export const AUTO_RETRY_HOURS = 10

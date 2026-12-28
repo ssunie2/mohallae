@@ -70,7 +70,7 @@ const fail = (message: string, extra: { status?: number; problems?: string[]; na
   Object.assign(new AiError(message), extra)
 
 /** 401 키, 402 잔액·한도, 403 권한 — 다른 모델을 불러도 똑같이 막힌다 */
-const isAccountProblem = (status?: number) => status === 401 || status === 402 || status === 403
+export const isAccountProblem = (status?: number) => status === 401 || status === 402 || status === 403
 
 /** 지시문과 형식을 주면 그 모양의 JSON 을 받아온다 */
 export async function generateJson<T>(prompt: string, schema: object, opts: GenerateOptions<T> = {}): Promise<T> {
