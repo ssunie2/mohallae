@@ -242,7 +242,36 @@ export default function PrivacyPolicy() {
             </table>
           </div>
           <p className="mt-5 leading-relaxed text-[var(--c-text-2)]">
-            {t({ ko: "AI 가 일정을 쓰는 동안 여행 정보가 한국 밖으로 나갑니다. 보통 한 회사로 보내고, 그곳이 답하지 못하면 다음 회사로 보냅니다. 요청을 처리한 뒤 내용을 보관하지 않고 AI 학습에도 쓰지 않기로 한 경로로만 보내도록 설정했습니다. 다만 같은 내용을 빨리 처리하려고 짧은 시간 임시로 가지고 있을 수 있습니다. 이름·이메일·메신저 아이디는 AI 회사로 보내지 않습니다 — 이 사이트에서 받은 것은 서울에 있는 저희 데이터베이스에 저장됩니다. 다만 메일로 보내주신 내용은 Zoho 의 미국 메일함에 저장됩니다.", en: "Your trip details leave Korea when the AI writes your itinerary. We normally send them to one company, and to the next one if it cannot answer. We only use routes that commit to not keeping the content after the request and not training AI on it, although a provider may hold it briefly in a temporary cache. Your name, email and messenger ID are never sent to the AI companies — what you submit on this site is stored in our database in Seoul. Anything you send us by email, however, is stored in our Zoho mailbox in the United States." })}</p>
+            {t({ ko: "AI 가 일정을 쓰는 동안 여행 정보가 한국 밖으로 나갑니다. 보통 한 회사로 보내고, 그곳이 답하지 못하면 다음 회사로 보냅니다. 요청을 처리한 뒤 내용을 보관하지 않고 AI 학습에도 쓰지 않기로 한 경로로만 보내도록 설정했습니다. 다만 같은 내용을 빨리 처리하려고 짧은 시간 임시로 가지고 있을 수 있습니다. 또 AI 회사가 악용이나 안전 문제로 검토할 대상이라고 표시한 요청은 이 설정과 관계없이 그 회사의 정책대로 처리하고 보관하며, 그 장소가 미국 밖일 수 있습니다. 이름·이메일·메신저 아이디는 AI 회사로 보내지 않습니다 — 이 사이트에서 받은 것은 서울에 있는 저희 데이터베이스에 저장됩니다. 다만 메일로 보내주신 내용은 Zoho 의 미국 메일함에 저장됩니다.", en: "Your trip details leave Korea when the AI writes your itinerary. We normally send them to one company, and to the next one if it cannot answer. We only use routes that commit to not keeping the content after the request and not training AI on it, although a provider may hold it briefly in a temporary cache. If an AI company flags a request for abuse or safety review, it handles and keeps that request under its own policies regardless of these settings, and this may happen outside the United States. Your name, email and messenger ID are never sent to the AI companies — what you submit on this site is stored in our database in Seoul. Anything you send us by email, however, is stored in our Zoho mailbox in the United States." })}</p>
+          <p className="mt-5 leading-relaxed text-[var(--c-text-2)]">
+            {t({ ko: "한국 밖으로 보내는 정보를 정리하면 이렇습니다.", en: "In short, this is what leaves Korea:" })}</p>
+          <ul className="mt-4 flex flex-col gap-2">
+            {[
+              ...t({
+                ko: [
+                  "보내는 정보: AI 회사와 Vercel에는 여행 정보 폼에 적거나 고르신 것 전부(여행지, 출발일, 기간, 인원, 예산, 취향, 언어, 적어주신 식이·접근성 메모 등)를 보냅니다. 전체 일정을 만들 때는 무료 초안의 내용도 함께 보냅니다. Zoho에는 메일 주소와 메일에 적으신 내용이 저장됩니다.",
+                  "보내는 때와 방법: AI 회사와 Vercel에는 일정을 만들 때마다 암호화된 인터넷 연결로 보냅니다. Zoho에는 저희에게 메일을 보내실 때 저장됩니다.",
+                  "받는 회사의 개인정보 문의처: Vercel privacy@vercel.com, Google googlekrsupport@google.com, OpenAI privacy@openai.com, Anthropic privacy@anthropic.com, Zoho privacy@zohocorp.com",
+                  "AI 회사와 Vercel이 가지고 있는 기간: 일정을 쓰는 동안만입니다. 바로 위에 적은 임시 보관과 악용·안전 검토는 예외입니다.",
+                  "거부하는 방법: 여행 정보 폼을 보내지 않으시면 됩니다. 그러면 일정을 만들어 드릴 수 없습니다. 식이·접근성 메모만 비워두셔도 되고, 그러면 일정에 그 조건이 반영되지 않습니다. Zoho에 저장되는 것을 원하지 않으시면 메일을 보내지 않으시면 됩니다. 그러면 메일로 문의하실 수 없습니다.",
+                ],
+                en: [
+                  "What is sent: Vercel and the AI companies receive everything you enter or choose in the trip form (such as destination, start date, number of days, travellers, budget, preferences, language, and any dietary or accessibility notes). When a full plan is made, your free draft is sent too. Zoho stores your email address and what you write in your email.",
+                  "When and how: details go to Vercel and the AI companies each time an itinerary is made, over an encrypted internet connection. Zoho stores your email when you send it to us.",
+                  "Privacy contacts at these companies: Vercel privacy@vercel.com, Google googlekrsupport@google.com, OpenAI privacy@openai.com, Anthropic privacy@anthropic.com, Zoho privacy@zohocorp.com",
+                  "How long Vercel and the AI companies keep it: only while your itinerary is being written, apart from the temporary cache and the abuse and safety reviews described just above.",
+                  "How to refuse: do not submit the trip form. We then cannot make you an itinerary. You can also leave only the dietary and accessibility notes empty, and your itinerary will not take them into account. If you do not want anything stored at Zoho, do not email us. You then cannot reach us by email.",
+                ],
+              }),
+            ].map((item) => (
+              <li key={item} className="flex gap-3 leading-relaxed text-[var(--c-text-2)]">
+                <span aria-hidden className="text-[var(--c-text-3)]">
+                  —
+                </span>
+                <span className="min-w-0 break-words">{item}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* 4 */}
