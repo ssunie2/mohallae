@@ -15,6 +15,11 @@ export const checkoutCopy = {
   back: { ko: "초안으로 돌아가기", en: "Back to the draft" },
   change: { ko: "여행 정보가 다르면 초안 새로 만들기", en: "Wrong trip details? Make a new draft" },
   includes: { ko: "받으시는 것", en: "What you get" },
+  // 받는 방법과 필요한 것은 결제 전에 알려야 한다 (전자상거래법 제13조 2항). 기간은 처리방침 4장과 같다
+  delivery: {
+    ko: "웹페이지 링크로 드립니다. 인터넷 브라우저만 있으면 되고, 여행이 끝나고 1년 동안 다시 보실 수 있습니다.",
+    en: "You get it as a link to a web page. All you need is a web browser, and you can come back to it until 1 year after your trip ends.",
+  },
   total: { ko: "결제 금액", en: "Total" },
   about: { ko: (usd: string) => `(약 ${usd})`, en: (usd: string) => `(about ${usd})` },
   wonNote: {

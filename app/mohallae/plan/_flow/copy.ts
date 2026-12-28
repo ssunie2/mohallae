@@ -29,6 +29,29 @@ export const flowCopy = {
   other: tx("그 외 — 직접 적기", "Something else"),
   otherPlaceholder: tx("적어 주세요", "Type it"),
 
+  // 종교·건강을 드러낼 수 있는 답을 고른 손님에게만 보이는 동의 칸.
+  // 무엇을 · 왜 · 얼마나 · 거절해도 된다, 네 가지는 법이 알리라고 한 것이다 (개인정보 보호법 제23조 · 제15조 2항).
+  // 기간을 바꾸면 처리방침 4장(privacy/page.tsx)도 같이 바꾼다
+  consent: {
+    title: tx("이 답은 따로 동의를 받아요", "We ask separately for this"),
+    what: tx("무엇을", "What"),
+    whatBody: {
+      ko: (x: string) => `위에서 고른 답 (${x}). 종교나 건강을 드러낼 수 있어서 따로 여쭤봐요.`,
+      en: (x: string) => `What you picked above (${x}). It can reveal your religion or health, so we ask separately.`,
+    },
+    allergy: tx("알레르기와 그 종류", "allergies and which ones"),
+    why: tx("왜", "Why"),
+    whyBody: tx("일정에 맞는 식당과 장소를 고르는 데만 써요. 일정을 쓰는 AI 회사에도 전달돼요.", "Only to choose places to eat and visit that suit you. It also goes to the AI companies that write your plan."),
+    keep: tx("얼마나", "How long"),
+    keepBody: tx("초안과 함께 12개월 보관해요. 전체 일정을 결제하면 여행이 끝나고 1년까지예요.", "12 months, together with your draft. If you buy the full plan, until 1 year after your trip ends."),
+    refuse: tx("거절해도 돼요", "You can say no"),
+    refuseBody: tx("동의하지 않아도 초안을 받을 수 있어요. 이 답만 빠져요.", "You still get your draft. Only this answer is left out."),
+    agree: tx("이 답을 받아서 일정에 쓰는 데 동의해요 (선택)", "I agree to you collecting this answer and using it for my plan (optional)"),
+    more: tx("개인정보 처리방침에서 자세히 보기 (새 창)", "Read more in our privacy policy (new tab)"),
+    // 화면 낭독기에만: 고르는 순간 아래에 칸이 새로 생겼다는 것
+    appeared: tx("아래에 동의 칸이 생겼어요.", "A consent checkbox has appeared below."),
+  },
+
   calendar: {
     arrive: tx("가는 날", "Arrive"),
     leave: tx("오는 날", "Leave"),
@@ -71,6 +94,8 @@ export const flowCopy = {
     budget: tx("예산", "Budget"),
     food: tx("먹는 것", "Food"),
     needs: tx("맞춰야 할 것", "Work around"),
+    // 동의하지 않은 답. 반영됐다고 잘못 믿으면 위험해서(알레르기) 무엇이 빠지는지 그대로 적는다
+    leftOut: { ko: (x: string) => `동의하지 않아서 빼고 만들어요: ${x}`, en: (x: string) => `Left out because you didn't agree: ${x}` },
     spicy: tx("매운 음식", "Spicy"),
     pace: tx("하루에", "Per day"),
     avoid: tx("빼고 싶은 것", "Avoid"),

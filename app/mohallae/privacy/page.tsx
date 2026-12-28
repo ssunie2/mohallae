@@ -12,6 +12,9 @@ import { Footer } from "../_components/MoreSections";
  *
  * 예전 화면(app/privacy)의 글을 **한 글자도 바꾸지 않고** 옮겼다. 바꾼 것은 모양뿐이다.
  * 다른 곳은 하나 — 8장 연락처에 개인정보 보호 담당과 사업자 정보를 채웠다 (2026-12-27).
+ * 그 뒤로 결제(1·3·4장)와 민감정보 동의·보관 기간(1·2·3·4·5장, 2026-12-29)은 이 화면에만 고쳤다.
+ * 예전 화면은 주소가 이리로 넘어와서(next.config.ts) 열리지 않는다. 다시 열려면 글부터 맞춰야 한다.
+ * 기간을 바꾸면 동의 칸(plan/_flow/copy.ts 의 consent), 결제 화면, 링크 보관 안내(keepLink)도 같이 바꾼다.
  * 예전 화면의 t({ ko, en }) 자리가 여기서는 pick({ ko, en }) 이다 — 순서도 같아서 두 파일을 나란히 놓고 대조할 수 있다.
  * 법적 문장을 고칠 일이 생기면 예전 화면이 남아 있는 동안은 두 파일을 같이 고친다.
  *
@@ -37,7 +40,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/mohallae/pr
 /** 아홉 절의 제목 — 목차와 본문이 같이 쓴다. 키는 주소의 # 자리 이름이라 언어가 바뀌어도 같다 */
 const SECTIONS = {
   collect: { ko: "1. 무엇을 받는지", en: "1. What we collect" },
-  sensitive: { ko: "2. 식이·접근성 메모", en: "2. Dietary and accessibility notes" },
+  sensitive: { ko: "2. 식이·접근성 답", en: "2. Dietary and accessibility answers" },
   sharing: { ko: "3. 또 누가 보는지", en: "3. Who else sees it" },
   retention: { ko: "4. 얼마나 보관하는지", en: "4. How long we keep it" },
   rights: { ko: "5. 요청하실 수 있는 것", en: "5. What you can ask us to do" },
@@ -56,22 +59,22 @@ const collected: { when: Pair<string>; where: string; items: Pair<string[]>; not
       ko: [
         "한국 어디를 가시는지, 출발일, 기간, 인원",
         "1인 예산과 통화, 여행 스타일, 동행, 관심사",
-        "적어주신 경우에 한해 식이·접근성 메모",
+        "따로 동의하신 때에만 식이·접근성 답 (할랄, 알레르기, 휠체어 등)",
         "초안을 받으실 언어",
         "생성된 초안 자체",
       ],
       en: [
         "Where in Korea you want to go, your start date, how many days, how many travellers",
         "Budget per person and currency, travel styles, who you're travelling with, interests",
-        "Dietary or accessibility notes, if you give them",
+        "Dietary or accessibility answers (halal, an allergy, a wheelchair and so on), only if you separately agree",
         "The language you want the draft written in",
         "The draft itself, once it is generated",
       ],
     },
-    note: { ko: "이 단계에서는 이름도 연락처도 받지 않습니다. 초안은 특정인과 연결되지 않습니다.", en: "We do not ask for your name or contact details at this step. A draft is not linked to you." },
+    note: { ko: "이 단계에서는 이름도 연락처도 받지 않습니다. 결제하시기 전까지 초안은 특정인과 연결되지 않습니다. 전체 일정을 결제하시면 그 초안은 주문에 적으신 이메일과 이어집니다.", en: "We do not ask for your name or contact details at this step. Until you pay, a draft is not linked to you. If you buy the full plan, that draft becomes linked to the email address on your order." },
   },
   {
-    when: { ko: "전체 일정을 신청하실 때", en: "When you request a consultation" },
+    when: { ko: "예전에 전체 일정을 신청하신 분", en: "If you requested a full plan in the past" },
     where: "/plan/[id]/consult",
     items: {
       ko: [
@@ -87,6 +90,7 @@ const collected: { when: Pair<string>; where: string; items: Pair<string[]>; not
         "A reference to the draft you were looking at",
       ],
     },
+    note: { ko: "이 신청 화면은 닫혔고 지금은 받지 않습니다. 그때 신청하신 분의 정보만 남아 있습니다.", en: "That request form is closed and we no longer collect this. We only hold what was sent to us back then." },
   },
   {
     when: { ko: "전체 일정을 결제하실 때", en: "When you pay for a full plan" },
@@ -108,9 +112,9 @@ const collected: { when: Pair<string>; where: string; items: Pair<string[]>; not
     note: { ko: "카드 번호는 저희가 받지도 저장하지도 않습니다. 토스페이먼츠의 결제창에 직접 적으십니다.", en: "We never receive or store your card number. You type it directly into the Toss Payments window." },
   },
   {
-    when: { ko: "문의를 보내실 때", en: "When you send us a question" },
-    where: "/contact",
-    items: { ko: ["이메일 주소", "내용란에 적으신 것"], en: ["Your email address", "Anything you write in the message box"] },
+    when: { ko: "문의 폼이나 메일로 문의하실 때", en: "When you send us a question, by form or by email" },
+    where: `/contact · ${CONTACT}`,
+    items: { ko: ["이메일 주소", "내용란이나 메일에 적으신 것"], en: ["Your email address", "Anything you write in the message box or in your email"] },
   },
 ];
 
@@ -203,30 +207,33 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
             {/* 2 — 민감정보 */}
             <Section id="sensitive" lang={lang}>
               <p className="mt-4">
-                {pick({ ko: "여행 정보 폼에는 식이·접근성 사항을 적는 선택 칸이 있습니다. 여기 적으시는 내용은 종교(예: 할랄)나 건강(예: 견과류 알레르기, 휠체어 이용)을 드러낼 수 있습니다. 둘 다 한국과 유럽 법에서 민감정보로 따로 다루므로, 이 칸은 다르게 취급합니다:", en: "The trip form has an optional box for dietary or accessibility needs. What you write there may reveal your religion (for example halal) or your health (for example a nut allergy or using a wheelchair). Both are treated as sensitive information under Korean and European law, so we handle that box differently:" })}
+                {pick({ ko: "여행 정보 폼에서는 식이·접근성에서 맞춰야 할 것을 고르실 수 있습니다. 그 답은 종교(예: 할랄)나 건강(예: 견과류 알레르기, 휠체어 이용)을 드러낼 수 있습니다. 둘 다 한국과 유럽 법에서 민감정보로 따로 다루므로, 이 답은 다르게 취급합니다:", en: "In the trip form you can choose dietary or accessibility needs for us to work around. Those answers may reveal your religion (for example halal) or your health (for example a nut allergy or using a wheelchair). Both are treated as sensitive information under Korean and European law, so we handle them differently:" })}
               </p>
               <Bullets
                 className="mt-4"
                 items={pick({
                   ko: [
-                    "선택 항목입니다. 비워두셔도 초안은 나옵니다.",
-                    "적으신다는 것은 그 내용을 반영해 달라는 뜻이고, 저희가 보관하는 이유도 그것뿐입니다.",
-                    "일정이 그 조건을 피해 가도록 Vercel 을 거쳐 구글, OpenAI, Anthropic 중 한 곳 이상의 AI 로 보냅니다. 이메일로 알려주신 경우가 아니면 다른 곳으로 보내지 않습니다.",
+                    "그런 답을 고르시면 다른 동의와 묶지 않고 따로 동의를 받습니다. 동의하지 않으셔도 초안은 나옵니다. 그 답만 빠지고, 저희에게 보내지도 저장되지도 않습니다.",
+                    "동의하시면 일정이 그 조건을 피해 가도록 Vercel 을 거쳐 구글, OpenAI, Anthropic 중 한 곳 이상의 AI 로 보냅니다. 이메일로 알려주신 경우가 아니면 다른 곳으로 보내지 않습니다.",
                     "일정을 쓰는 것 말고 다른 용도로는 절대 쓰지 않습니다.",
+                    "동의는 언제든 거두실 수 있습니다. 아래 주소로 초안 링크와 함께 메일을 주시면 그 답을 지웁니다. 이미 만들어진 일정에는 그 답이 반영된 내용이 남아 있을 수 있어서, 원하시면 그 일정도 지웁니다.",
+                    "초안 링크를 받은 사람은 누구나 그 답이 반영된 일정을 볼 수 있습니다. 링크를 보내실 때 참고해 주세요.",
                   ],
                   en: [
-                    "It is optional. You can leave it empty and still get a draft.",
-                    "By filling it in, you are asking us to use it — that is the only reason we hold it.",
-                    "It is sent through Vercel to the AI of one or more of Google, OpenAI and Anthropic so your itinerary can work around it. Apart from what you send us by email, it is not sent anywhere else.",
+                    "If you choose one of these, we ask for your consent separately, not bundled with anything else. If you do not agree, you still get a draft. Only that answer is left out, and it is neither sent to us nor stored.",
+                    "With your consent, it is sent through Vercel to the AI of one or more of Google, OpenAI and Anthropic so your itinerary can work around it. Apart from what you send us by email, it is not sent anywhere else.",
                     "It is never used for anything other than writing your itinerary.",
+                    "You can withdraw your consent at any time. Email us at the address below with your draft link and we will delete that answer. The itinerary already written may still reflect it, so we will delete the itinerary too if you ask.",
+                    "Anyone who has your draft link can see the itinerary that reflects these answers. Please keep that in mind when you share it.",
                   ],
                 })}
               />
               <p className="mt-4">
                 {pick({
-                  ko: "적기가 꺼려지시면 칸을 비워두시고, 연락이 닿은 뒤에 이메일로 알려주셔도 됩니다. 그 메일은 Zoho 의 미국 문의 메일함에 저장됩니다.",
-                  en: "If you would rather not write it down, leave the box empty and tell us over email once we are in touch. That email is stored in our Zoho inquiry mailbox in the United States.",
-                })}
+                  ko: "동의를 거두실 때는 이리로 메일 주세요. 메일에는 어떤 답인지 자세히 적지 않으셔도 됩니다. 메일은 Zoho 의 미국 문의 메일함에 저장됩니다:",
+                  en: "To withdraw your consent, email us here. You do not need to describe the answer itself. Emails are stored in our Zoho inquiry mailbox in the United States:",
+                })}{" "}
+                {mail}
               </p>
             </Section>
 
@@ -273,18 +280,18 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
                 className="mt-4"
                 items={pick({
                   ko: [
-                    "보내는 정보: AI 회사와 Vercel에는 여행 정보 폼에 적거나 고르신 것 전부(여행지, 출발일, 기간, 인원, 예산, 취향, 언어, 적어주신 식이·접근성 메모 등)를 보냅니다. 전체 일정을 만들 때는 무료 초안의 내용도 함께 보냅니다. Zoho에는 메일 주소와 메일에 적으신 내용이 저장됩니다.",
+                    "보내는 정보: AI 회사와 Vercel에는 여행 정보 폼에 적거나 고르신 것 전부(여행지, 출발일, 기간, 인원, 예산, 취향, 언어, 동의하신 식이·접근성 답 등)를 보냅니다. 전체 일정을 만들 때는 무료 초안의 내용도 함께 보냅니다. Zoho에는 메일 주소와 메일에 적으신 내용이 저장됩니다.",
                     "보내는 때와 방법: AI 회사와 Vercel에는 일정을 만들 때마다 암호화된 인터넷 연결로 보냅니다. Zoho에는 저희에게 메일을 보내실 때 저장됩니다.",
                     "받는 회사의 개인정보 문의처: Vercel privacy@vercel.com, Google googlekrsupport@google.com, OpenAI privacy@openai.com, Anthropic privacy@anthropic.com, Zoho privacy@zohocorp.com",
                     "AI 회사와 Vercel이 가지고 있는 기간: 일정을 쓰는 동안만입니다. 바로 위에 적은 임시 보관과 악용·안전 검토는 예외입니다.",
-                    "거부하는 방법: 여행 정보 폼을 보내지 않으시면 됩니다. 그러면 일정을 만들어 드릴 수 없습니다. 식이·접근성 메모만 비워두셔도 되고, 그러면 일정에 그 조건이 반영되지 않습니다. Zoho에 저장되는 것을 원하지 않으시면 메일을 보내지 않으시면 됩니다. 그러면 메일로 문의하실 수 없습니다.",
+                    "거부하는 방법: 여행 정보 폼을 보내지 않으시면 됩니다. 그러면 일정을 만들어 드릴 수 없습니다. 식이·접근성 답만 동의하지 않으셔도 되고, 그러면 일정에 그 조건이 반영되지 않습니다. Zoho에 저장되는 것을 원하지 않으시면 메일을 보내지 않으시면 됩니다. 그러면 메일로 문의하실 수 없습니다.",
                   ],
                   en: [
-                    "What is sent: Vercel and the AI companies receive everything you enter or choose in the trip form (such as destination, start date, number of days, travellers, budget, preferences, language, and any dietary or accessibility notes). When a full plan is made, your free draft is sent too. Zoho stores your email address and what you write in your email.",
+                    "What is sent: Vercel and the AI companies receive everything you enter or choose in the trip form (such as destination, start date, number of days, travellers, budget, preferences, language, and any dietary or accessibility answers you agreed to). When a full plan is made, your free draft is sent too. Zoho stores your email address and what you write in your email.",
                     "When and how: details go to Vercel and the AI companies each time an itinerary is made, over an encrypted internet connection. Zoho stores your email when you send it to us.",
                     "Privacy contacts at these companies: Vercel privacy@vercel.com, Google googlekrsupport@google.com, OpenAI privacy@openai.com, Anthropic privacy@anthropic.com, Zoho privacy@zohocorp.com",
                     "How long Vercel and the AI companies keep it: only while your itinerary is being written, apart from the temporary cache and the abuse and safety reviews described just above.",
-                    "How to refuse: do not submit the trip form. We then cannot make you an itinerary. You can also leave only the dietary and accessibility notes empty, and your itinerary will not take them into account. If you do not want anything stored at Zoho, do not email us. You then cannot reach us by email.",
+                    "How to refuse: do not submit the trip form. We then cannot make you an itinerary. You can also decline consent for only the dietary and accessibility answers, and your itinerary will not take them into account. If you do not want anything stored at Zoho, do not email us. You then cannot reach us by email.",
                   ],
                 })}
               />
@@ -296,16 +303,22 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
                   <tbody>
                     {pick({
                       ko: [
-                        ["무료 초안", "만들어진 날로부터 12개월"],
-                        ["전체 일정 신청", "마지막으로 연락한 뒤 3년"],
-                        ["주문·결제 기록 (이메일, 주문 번호, 금액, 동의·결제·열람 시각)", "5년 (전자상거래법 시행령 제6조)"],
-                        ["문의 폼으로 보낸 질문", "1년"],
+                        ["결제하지 않은 무료 초안", "만들어진 날로부터 12개월"],
+                        ["결제하신 전체 일정과 그 초안", "여행이 끝나고 1년"],
+                        ["예전의 전체 일정 신청", "마지막으로 연락한 뒤 3년"],
+                        ["주문·결제 기록", "5년 (전자상거래법 시행령 제6조)"],
+                        ["결제를 마치지 않은 주문", "12개월"],
+                        ["문의 폼과 메일로 보내신 질문", "1년"],
+                        ["환불 요청·불만·분쟁을 처리한 기록", "3년 (전자상거래법 시행령 제6조)"],
                       ],
                       en: [
-                        ["Free drafts", "12 months from the day it was created"],
-                        ["Consultation requests", "3 years after we last spoke"],
-                        ["Order and payment records (email, order number, amount, and when you agreed, paid and opened)", "5 years (Korean E-Commerce Act, Enforcement Decree Article 6)"],
-                        ["Questions sent through the contact form", "1 year"],
+                        ["Free drafts you have not paid for", "12 months from the day it was created"],
+                        ["Full plans you paid for, and their drafts", "1 year after your trip ends"],
+                        ["Past full plan requests", "3 years after we last spoke"],
+                        ["Order and payment records", "5 years (Korean E-Commerce Act, Enforcement Decree Article 6)"],
+                        ["Orders where payment was not completed", "12 months"],
+                        ["Questions sent through the contact form or by email", "1 year"],
+                        ["Records of handling refund requests, complaints and disputes", "3 years (Korean E-Commerce Act, Enforcement Decree Article 6)"],
                       ],
                     }).map(([what, how]) => (
                       <tr key={what} className="border-b border-[var(--m-line)] align-top">
@@ -319,7 +332,7 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
                 </table>
               </div>
               <p className="mt-5">
-                {pick({ ko: "그 뒤에는 지웁니다. 결제 기록을 법이 더 오래 보관하도록 요구하면 그 기록만 남기고 나머지는 남기지 않습니다.", en: "After that we delete it. If the law requires us to keep a record of a paid transaction for longer, we keep only that record and nothing else." })}
+                {pick({ ko: "그 뒤에는 지웁니다. 법이 더 오래 보관하도록 정한 기록은 그 기록만 남기고 나머지는 남기지 않습니다.", en: "After that we delete it. If the law requires us to keep a record for longer, we keep only that record and nothing else." })}
               </p>
             </Section>
 
@@ -346,7 +359,7 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
                 })}
               />
               <p className="mt-4">
-                {pick({ ko: "무료 초안은 메일을 주실 필요가 없습니다 — 링크를 그만 쓰시면 됩니다. 12개월 뒤 자동으로 지워지고 이름과 연결되어 있지도 않습니다.", en: "To delete a free draft you do not need to email us — just stop using the link. It is deleted automatically after 12 months and is not connected to your name." })}
+                {pick({ ko: "결제하지 않은 무료 초안은 메일을 주실 필요가 없습니다 — 링크를 그만 쓰시면 됩니다. 12개월 뒤 자동으로 지워지고 이름이나 이메일과 연결되어 있지도 않습니다. 결제하신 전체 일정과 그 초안은 주문의 이메일과 이어져 있습니다. 여행이 끝나고 1년이 되기 전에 지우고 싶으시면 메일 주세요.", en: "To delete a free draft you have not paid for, you do not need to email us — just stop using the link. It is deleted automatically after 12 months and is not connected to your name or email. A full plan you paid for and its draft are connected to the email address on your order. If you want them deleted sooner than 1 year after your trip ends, email us." })}
               </p>
             </Section>
 

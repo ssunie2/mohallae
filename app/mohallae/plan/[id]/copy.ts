@@ -50,8 +50,8 @@ export const draftCopy = {
     en: "Couldn’t copy — please save the address in your browser bar.",
   },
   keepLink: {
-    ko: "이 링크를 보관하세요 — 초안은 여기 그대로 있습니다",
-    en: "Keep this link — your draft stays here",
+    ko: "이 링크를 보관하세요 — 초안은 만든 날부터 12개월 동안 여기 있습니다",
+    en: "Keep this link — your draft stays here for 12 months from the day it was made",
   },
   failedTitle: { ko: "이 초안은 끝까지 만들어지지 못했습니다.", en: "This draft didn’t finish." },
   failedBody: {
