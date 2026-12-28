@@ -63,6 +63,29 @@ test('중국어·일본어 초안이 신사·잠실을 지나도 찾는다', () 
   assert.deepEqual(curatedFor(seoul, ewha), [])
 })
 
+test('이름이 비슷한 다른 곳에는 걸리지 않는다', () => {
+  const cases: [text: string, place: string, expected: boolean][] = [
+    ['이화여대', '포토이즘', false],
+    ['이화여자대학교', '포토이즘', false],
+    ['이화동 벽화마을', '포토이즘', true],
+    ['이화여대와 이화동 벽화마을', '포토이즘', true],
+    ['낙산사', '포토이즘', false],
+    ['Naksansa Temple', '포토이즘', false],
+    ['낙산공원', '포토이즘', true],
+    ['Naksan Park', '포토이즘', true],
+    ['광명동굴', '명동교자', false],
+    ['光明洞窟', '명동교자', false],
+    ['명동', '명동교자', true],
+    ['신사임당', '꿉당', false],
+    ['신사동', '꿉당', true],
+    ['신사역', '꿉당', true],
+  ]
+  for (const [text, place, expected] of cases) {
+    const trip = { ...draft, days: [day(1, '', text)] } as unknown as FreeItinerary
+    assert.equal(curatedFor(seoul, trip).some((c) => c.name.includes(place)), expected, `${text} → ${place}`)
+  }
+})
+
 test('초안이 없으면 손님이 적은 동네로 찾고, 아무 데도 안 맞으면 넣지 않는다', () => {
   assert.equal(curatedFor({ styles: ['Areas: Gangnam/Apgujeong/Sinsa'] }).length, 1)
   assert.equal(curatedSection(seoul), '')

@@ -91,6 +91,13 @@ export const CURATED: Curated[] = [
 ]
 
 /**
+ * near 의 짧은 이름이 속에 들어 있지만 **다른 곳**인 말. 찾기 전에 초안 글에서 지운다 (2026-12-28 리뷰).
+ * 이화여대·이화여고 / 양양 낙산사·낙산해변 / 광명동굴 / 신사임당.
+ * shortcut: 아는 말만 거른다, 또 다른 곳이 걸리면 여기에 더한다.
+ */
+const LOOKALIKES = /이화(?:여대|여자|여고)|낙산(?:사|해수욕장|해변)|naksan(?:sa| temple| beach)|광명동|gwangmyeongdong|光明洞|신사임당|sinsaimdang/g
+
+/**
  * 이 여행이 지나는 동네의 장소만. 무료 초안이 있으면 그 글(날 주제·도시·정거장 이름·설명)에서 찾고,
  * 없으면(옛 흐름) 손님이 적은 동네·숙소 지역에서 찾는다. 둘 다 없으면 넣지 않는다.
  */
@@ -98,7 +105,7 @@ export function curatedFor(input: Pick<PlanInput, 'styles' | 'stayArea'>, draft?
   const text = (draft
     ? draft.days.flatMap((d) => [d.theme, d.city ?? '', ...d.activities.flatMap((a) => [a.name, a.note ?? ''])])
     : [...input.styles, input.stayArea ?? '']
-  ).join(' ').toLowerCase()
+  ).join(' ').toLowerCase().replace(LOOKALIKES, ' ')
   return CURATED.filter((c) => c.near.some((w) => text.includes(w)))
 }
 

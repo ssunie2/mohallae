@@ -11,7 +11,8 @@ import { Footer } from "../_components/MoreSections";
  * 이용약관 — 새 디자인 (/mohallae/terms, 써니 2026-12-05 "예전 디자인 남은 거 모두").
  *
  * 예전 화면(app/terms)의 글을 옮겼다. 예전 화면의 t({ ko, en }) 자리가 여기서는 pick({ ko, en }) 이다.
- * 글이 다른 곳은 하나 — 3장 첫 줄. 유료 일정에 실제로 있는 것(미리 예약해야 하는지 표시)만 말한다 (2026-12-27).
+ * 글이 다른 곳은 셋 — 3장 첫 줄은 유료 일정에 실제로 있는 것(미리 예약해야 하는지 표시)만 말한다 (2026-12-27).
+ * 한국어 5·8장은 환불 규정이 이 화면 '위'가 아니라 다른 화면에 있다고 고쳤다 (2026-12-28).
  * 옛 주소 /terms 는 next.config.ts 에서 이리로 보낸다. 값은 lib/orders.ts 의 FULL_PLAN_PRICE.
  */
 
@@ -173,7 +174,7 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
           </p>
           <p className={bodyCls}>
             {pick({
-              ko: "문서는 프로그램이 만듭니다. 사람이 한 줄씩 확인하지 않습니다 — 그래서 값이 이 정도이고, 그래서 위 3장의 환불 규정이 있습니다.",
+              ko: "문서는 프로그램이 만듭니다. 사람이 한 줄씩 확인하지 않습니다 — 그래서 값이 이 정도이고, 그래서 취소·환불 규정이 따로 있습니다.",
               en: "A program writes the document. No person checks it line by line — that is why it costs what it costs, and why the refund rules exist.",
             })}{" "}
             <Link href={withLang("/mohallae/refund", lang)} className={styles.textLink}>
@@ -209,7 +210,7 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
           <h2 className={h2Cls}>{pick({ ko: "8. 책임의 한계", en: "8. Limits" })}</h2>
           <p className={bodyCls}>
             {pick({
-              ko: "저희 책임은 손님이 저희에게 치르신 금액을 넘지 않습니다. 여행 중에 일어나는 일 — 문 닫은 가게, 놓친 차편, 날씨 — 에 대해서는 책임지지 않습니다. 저희가 만든 문서의 잘못으로 생긴 일은 위 환불 규정에 따릅니다.",
+              ko: "저희 책임은 손님이 저희에게 치르신 금액을 넘지 않습니다. 여행 중에 일어나는 일 — 문 닫은 가게, 놓친 차편, 날씨 — 에 대해서는 책임지지 않습니다. 저희가 만든 문서의 잘못으로 생긴 일은 취소·환불 규정에 따릅니다.",
               en: "Our liability does not exceed what you paid us. We are not responsible for what happens on your trip — a closed shop, a missed train, the weather. Where our document itself was wrong, the refund rules apply.",
             })}
           </p>
