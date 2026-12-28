@@ -12,6 +12,7 @@ import styles from "./checkout.module.css";
 import { CONTACT_EMAIL, langFrom, planHref, plans, samples, withLang } from "../../../content";
 import refundKo from "../../../refund/text-ko";
 import refundEn from "../../../refund/text-en";
+import BusinessInfo from "../../../_components/BusinessInfo";
 import Facts from "../_components/Facts";
 import TopBar from "../_components/TopBar";
 import AutoRefresh from "../_components/AutoRefresh";
@@ -52,6 +53,12 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
     <div lang={lang} className={`${base.page} flex flex-1 flex-col`}>
       <TopBar lang={lang} planId={id} sub="/checkout" label={copy.label[lang]} />
       {children}
+      {/* 돈을 내는 화면이라 누구에게 내는지 맨 아래에 보여 준다 */}
+      <footer className="mt-auto border-t border-[var(--m-line)]">
+        <div className={`${plan.wrap} pb-8`}>
+          <BusinessInfo lang={lang} className={styles.legal} />
+        </div>
+      </footer>
     </div>
   );
 
