@@ -4,6 +4,7 @@ import Link from "next/link";
 import styles from "../mohallae.module.css";
 import { CONTACT_EMAIL, langFrom, withLang, type Lang, type Pair } from "../content";
 import { FULL_PLAN_PRICE } from "@/lib/orders";
+import BusinessInfo from "../_components/BusinessInfo";
 import SubHeader from "../_components/SubHeader";
 import { Footer } from "../_components/MoreSections";
 
@@ -11,11 +12,13 @@ import { Footer } from "../_components/MoreSections";
  * 이용약관 — 새 디자인 (/mohallae/terms, 써니 2026-12-05 "예전 디자인 남은 거 모두").
  *
  * 예전 화면(app/terms)의 글을 옮겼다. 예전 화면의 t({ ko, en }) 자리가 여기서는 pick({ ko, en }) 이다.
- * 글이 다른 곳은 하나 — 3장 첫 줄. 유료 일정에 실제로 있는 것(미리 예약해야 하는지 표시)만 말한다 (2026-12-27).
+ * 글이 다른 곳은 넷 — 3장 첫 줄은 유료 일정에 실제로 있는 것(미리 예약해야 하는지 표시)만 말한다 (2026-12-27).
+ * 한국어 5·8장은 환불 규정이 이 화면 '위'가 아니라 다른 화면에 있다고 고쳤다 (2026-12-28). 5장은 한국어·영어 모두 링크를 문장 안에 넣었다.
+ * 10장은 사업자 정보를 보여 준다 (BusinessInfo).
  * 옛 주소 /terms 는 next.config.ts 에서 이리로 보낸다. 값은 lib/orders.ts 의 FULL_PLAN_PRICE.
  */
 
-// TODO(출시 전): 사업자등록이 끝나면 상호·대표자·사업자등록번호·주소를 채운다.
+// 사업자 정보(상호·대표자·등록번호 …)는 lib/business.ts 한 곳에서 바꾼다.
 // 연락 메일은 개인정보 처리방침·취소·환불 규정과 같은 하나(content.ts 의 CONTACT_EMAIL) — 바꿀 때 한 곳만 고친다
 const CONTACT = CONTACT_EMAIL;
 const UPDATED = "27 December 2026";
@@ -173,12 +176,13 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
           </p>
           <p className={bodyCls}>
             {pick({
-              ko: "문서는 프로그램이 만듭니다. 사람이 한 줄씩 확인하지 않습니다 — 그래서 값이 이 정도이고, 그래서 위 3장의 환불 규정이 있습니다.",
-              en: "A program writes the document. No person checks it line by line — that is why it costs what it costs, and why the refund rules exist.",
+              ko: "문서는 프로그램이 만듭니다. 사람이 한 줄씩 확인하지 않습니다 — 그래서 값이 이 정도이고, 그래서",
+              en: "A program writes the document. No person checks it line by line — that is why it costs what it costs, and why the",
             })}{" "}
             <Link href={withLang("/mohallae/refund", lang)} className={styles.textLink}>
               {pick({ ko: "취소·환불 규정", en: "Cancellations & Refunds" })}
             </Link>
+            {pick({ ko: "이 있습니다.", en: " rules exist." })}
           </p>
         </section>
 
@@ -209,7 +213,7 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
           <h2 className={h2Cls}>{pick({ ko: "8. 책임의 한계", en: "8. Limits" })}</h2>
           <p className={bodyCls}>
             {pick({
-              ko: "저희 책임은 손님이 저희에게 치르신 금액을 넘지 않습니다. 여행 중에 일어나는 일 — 문 닫은 가게, 놓친 차편, 날씨 — 에 대해서는 책임지지 않습니다. 저희가 만든 문서의 잘못으로 생긴 일은 위 환불 규정에 따릅니다.",
+              ko: "저희 책임은 손님이 저희에게 치르신 금액을 넘지 않습니다. 여행 중에 일어나는 일 — 문 닫은 가게, 놓친 차편, 날씨 — 에 대해서는 책임지지 않습니다. 저희가 만든 문서의 잘못으로 생긴 일은 취소·환불 규정에 따릅니다.",
               en: "Our liability does not exceed what you paid us. We are not responsible for what happens on your trip — a closed shop, a missed train, the weather. Where our document itself was wrong, the refund rules apply.",
             })}
           </p>
@@ -244,13 +248,7 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
         {/* 10 */}
         <section className={sectionCls}>
           <h2 className={h2Cls}>{pick({ ko: "10. 사업자 정보", en: "10. Who we are" })}</h2>
-          {/* TODO(출시 전): 사업자등록 후 상호·대표자·등록번호·통신판매업 신고번호·주소를 여기에 넣는다. */}
-          <p className={bodyCls}>
-            {pick({
-              ko: "사업자등록이 완료되면 상호·대표자·사업자등록번호·통신판매업 신고번호·주소를 이 자리에 적습니다.",
-              en: "Once our business registration is complete, our registered name, representative, registration number and address will appear here.",
-            })}
-          </p>
+          <BusinessInfo lang={lang} className={`${bodyCls} flex-col`} />
         </section>
 
         {/* 11 */}
