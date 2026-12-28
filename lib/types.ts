@@ -202,7 +202,7 @@ export type Plan = {
   full_access_key: string | null
 }
 
-/** orders 테이블 한 줄 (supabase/migrations/20261227120000_orders.sql) */
+/** orders 테이블 한 줄 (supabase/migrations/20261227120000_orders.sql · 20261228120000_generation_retry.sql) */
 export type Order = {
   id: string
   created_at: string
@@ -218,6 +218,12 @@ export type Order = {
   opened_at: string | null
   generation: 'none' | 'running' | 'done' | 'failed'
   generation_started_at: string | null
+  /** 일정 만들기를 시작한 횟수 */
+  generation_attempts: number
+  /** 마지막으로 실패한 이유. 관리자 화면에만 보인다 */
+  generation_error: string | null
+  /** 이 시각이 지나면 저절로 다시 만든다. 만드는 중이면 '서버가 죽었다고 볼 시각'이다 */
+  generation_next_at: string | null
 }
 
 export type ConsultationStatus = 'received' | 'in_progress' | 'done' | 'cancelled'

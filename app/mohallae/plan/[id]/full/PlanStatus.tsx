@@ -12,10 +12,10 @@ import CopyLink from "../_components/CopyLink";
 import Facts from "../_components/Facts";
 import TopBar from "../_components/TopBar";
 import { PendingPill } from "./PendingPill";
-import { openPlan, remakePlan } from "./actions";
+import { openPlan } from "./actions";
 import { statusCopy } from "./copy";
 
-/** 결제한 뒤 일정을 열기 전까지의 화면: 만드는 중 · 실패 · 준비됨 · 환불됨 · 시험 결제. 일정 내용은 여기 오지 않는다 */
+/** 결제한 뒤 일정을 열기 전까지의 화면: 만드는 중 · 늦어짐 · 환불 대상 · 준비됨 · 환불됨 · 시험 결제. 일정 내용은 여기 오지 않는다 */
 export default function PlanStatus({
   state,
   k,
@@ -30,24 +30,17 @@ export default function PlanStatus({
 }) {
   const { view, plan: trip, order } = state;
   const refund = lang === "ko" ? refundKo : refundEn;
-  const hidden = (
-    <>
-      <input type="hidden" name="id" value={trip.id} />
-      <input type="hidden" name="k" value={k} />
-      <input type="hidden" name="lang" value={lang} />
-    </>
-  );
 
   return (
     <div lang={lang} className={`${base.page} flex flex-1 flex-col`}>
       <TopBar lang={lang} planId={trip.id} sub="/full" query={{ k }} label={draftCopy.fullPlanLabel[lang]} />
       <main className={`${plan.wrap} ${styles.status}`}>
-        {view === "making" && <AutoRefresh />}
+        {(view === "making" || view === "late") && <AutoRefresh />}
         {order?.is_test && <p className={styles.test}>{statusCopy.test[lang]}</p>}
         <h1 role="status">{statusCopy[view].title[lang]}</h1>
         <p>
           {statusCopy[view].body[lang]}
-          {(view === "failed" || view === "refunded") && (
+          {(view === "late" || view === "refund-due" || view === "refunded") && (
             <>
               {" "}
               <a href={`mailto:${CONTACT_EMAIL}`} className={base.textLink}>
@@ -58,16 +51,11 @@ export default function PlanStatus({
         </p>
         <Facts items={tripFacts(lang, trip)} lang={lang} className={styles.statusFacts} />
 
-        {view === "failed" && (
-          <form action={remakePlan} className={styles.actions}>
-            {hidden}
-            <PendingPill label={statusCopy.remake[lang]} />
-          </form>
-        )}
-
         {view === "ready" && (
           <form action={openPlan}>
-            {hidden}
+            <input type="hidden" name="id" value={trip.id} />
+            <input type="hidden" name="k" value={k} />
+            <input type="hidden" name="lang" value={lang} />
             <div className={styles.notice}>
               <p>{refund.notice}</p>
               <p>{refund.unopened}</p>

@@ -40,11 +40,18 @@ export const statusCopy = {
       en: "Your payment went through. This usually takes 1 to 3 minutes, 5 at most. You can close this window and come back with the link below.",
     },
   },
-  failed: {
-    title: { ko: "일정을 끝까지 만들지 못했습니다", en: "We couldn't finish your plan" },
+  late: {
+    title: { ko: "일정이 늦어지고 있습니다", en: "Your plan is taking longer than usual" },
     body: {
-      ko: "죄송합니다. 결제는 그대로 살아 있으니 다시 결제하지 마세요. 아래 버튼을 누르시면 추가 비용 없이 다시 만듭니다. 계속 안 되면 전액 돌려드립니다:",
-      en: "We're sorry. Your payment is safe, so please don't pay again. Press the button to write it again at no extra cost. If it keeps failing, we'll refund you in full:",
+      ko: "죄송합니다. 결제는 잘 끝났고, 일정은 저희가 자동으로 다시 만들고 있습니다. 다시 결제하지 않으셔도 됩니다. 이 창을 닫으셨다가 나중에 이 링크를 그대로 여시면 됩니다. 궁금한 점은 메일 주세요:",
+      en: "We're sorry. Your payment went through, and we're writing your plan again automatically. You don't need to pay again. You can close this window and open this same link later. Questions? Email us:",
+    },
+  },
+  "refund-due": {
+    title: { ko: "일정을 만들지 못했습니다", en: "We couldn't make your plan" },
+    body: {
+      ko: "죄송합니다. 여러 번 다시 만들었지만 끝내지 못했습니다. 결제하신 금액은 전액 환불 대상입니다. 다시 결제하지 마시고, 환불은 이리로 메일 주세요:",
+      en: "We're sorry. We tried several times and couldn't finish it. You are due a full refund. Please don't pay again. For your refund, email us:",
     },
   },
   ready: {
@@ -66,7 +73,6 @@ export const statusCopy = {
     },
   },
   test: { ko: "시험 결제로 만든 주문입니다", en: "This order used a test payment" },
-  remake: { ko: "다시 만들기", en: "Write it again" },
   open: { ko: "전체 일정 열기", en: "Open my full plan" },
   openFailed: {
     ko: "결제 상태를 확인하지 못해 아직 열지 않았습니다. 잠시 뒤에 다시 눌러 주세요.",

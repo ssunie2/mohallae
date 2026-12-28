@@ -20,7 +20,7 @@ import { startGeneration } from "./start";
  * 팁은 무료 초안처럼 써지듯 나타나게 하지 않는다 — 열몇 개가 차례로 움직이면 읽기 어렵다.
  *
  * **주소에 열쇠(?k=)가 맞을 때만 열린다.** 틀리면 404 — "열쇠가 틀렸다"고 하면 문서가 있다는 사실이 새어 나간다.
- * 결제한 일정은 바로 보이지 않고 만드는 중 · 실패 · 준비됨(열기 버튼) 화면을 거친다 (PlanStatus.tsx).
+ * 결제한 일정은 바로 보이지 않고 만드는 중 · 늦어짐 · 환불 대상 · 준비됨(열기 버튼) 화면을 거친다 (PlanStatus.tsx).
  */
 
 export const dynamic = "force-dynamic";
@@ -48,6 +48,6 @@ export default async function FullPlanPage({ params, searchParams }: PageProps<"
   if (state.view === "open") return <FullPlan plan={{ ...state.plan, full_itinerary: state.itinerary }} lang={lang} k={k} />;
 
   // 결제 직후 창이 닫혀 시작하지 못했으면 여기서 시작한다. 이미 시작했으면 아무 일도 하지 않는다
-  if (state.view === "making" && state.order?.generation === "none") await startGeneration(state.order, "first");
+  if ((state.view === "making" || state.view === "late") && state.order?.generation === "none") await startGeneration(state.order);
   return <PlanStatus state={state} k={k} lang={lang} retry={query.retry === "1"} />;
 }

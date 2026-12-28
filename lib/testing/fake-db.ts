@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 
 /**
  * 테스트용 가짜 DB. 진짜 supabase-js 가 보내는 요청을 메모리에서 받아 준다.
- * 진짜 Supabase 에는 닿지 않는다. 결제 코드가 쓰는 조건(eq · in · is · lt · or …)만 안다 — 모르는 조건이 오면 멈춘다.
+ * 진짜 Supabase 에는 닿지 않는다. 결제 코드가 쓰는 조건(eq · neq · in · is · lt · lte · or …)만 안다 — 모르는 조건이 오면 멈춘다.
  *
  * 마이그레이션(orders)의 규칙 중 결제가 기대는 둘을 흉내 낸다:
  * 일정 하나에 승인 중·결제된 주문은 하나, payment_key 는 겹치지 않음.
@@ -15,6 +15,7 @@ export function fakeDb(tables: Record<string, Row[]>) {
     orders: () => ({
       id: randomUUID(), created_at: new Date().toISOString(), status: 'pending', payment_key: null,
       paid_at: null, opened_at: null, generation: 'none', generation_started_at: null,
+      generation_attempts: 0, generation_error: null, generation_next_at: null,
     }),
   }
 
@@ -24,8 +25,10 @@ export function fakeDb(tables: Record<string, Row[]>) {
     const value = row[column]
     const arg = raw.replace(/^"|"$/g, '')
     if (op === 'eq') return value !== null && String(value) === arg
+    if (op === 'neq') return value !== null && String(value) !== arg
     if (op === 'is') return arg === 'null' && value === null
     if (op === 'lt') return value !== null && Date.parse(String(value)) < Date.parse(arg)
+    if (op === 'lte') return value !== null && Date.parse(String(value)) <= Date.parse(arg)
     if (op === 'in') return arg.slice(1, -1).split(',').includes(String(value))
     throw new Error(`fake-db: 모르는 조건 ${column}=${expr}`)
   }

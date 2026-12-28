@@ -1,8 +1,8 @@
 // 실행: npm test
 // 결제에서 틀리면 돈이 잘못 움직이는 것들을 지킨다. 진짜 토스·Supabase·AI 에는 닿지 않는다.
-import { beforeEach, test } from 'node:test'
+import { afterEach, beforeEach, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { claimGeneration, confirmOrder, createOrder, loadFullPlan, openFullPlan, purchasable, runGeneration } from './checkout.ts'
+import { claimGeneration, confirmOrder, createOrder, loadFullPlan, openFullPlan, purchasable, retryUnfinished, runGeneration, unfinished, AUTO_RETRY_HOURS } from './checkout.ts'
 import { canAutoGenerate, checkoutOpen } from './checkout-env.ts'
 import { FULL_PLAN_PRICE_KRW } from './orders.ts'
 import type { Generate } from './full-plan.ts'
@@ -227,19 +227,170 @@ test('관리자가 주문 없이 만든 일정은 열쇠만 맞으면 바로 보
   assert.equal(await loadFullPlan(fake.client, PLAN, 'admin-kex'), null)
 })
 
-test('실패했거나 300초를 넘긴 일정만 다시 만들 수 있다', async () => {
+// ── 일정이 안 만들어졌을 때 ─────────────────────────────
+
+/** 시계를 멈추고 원하는 만큼 앞으로 돌린다 */
+const MIN = 60_000
+const clock = {
+  start: () => mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-27T12:00:00+09:00') }), // 가짜 토스의 승인 시각과 같다
+  pass: (minutes: number) => mock.timers.setTime(Date.now() + minutes * MIN),
+}
+afterEach(() => mock.timers.reset())
+
+/** 부를 때마다 차례대로 실패하거나(숫자 = AI 오류 번호) 성공하는 가짜 AI. 마지막 것은 계속 되풀이한다 */
+function ai(...answers: ('ok' | number)[]) {
+  const fakeAi = Object.assign(
+    (async () => {
+      const answer = answers[Math.min(fakeAi.calls++, answers.length - 1)]
+      if (answer !== 'ok') throw Object.assign(new Error('x'), { status: answer })
+      return full
+    }) as unknown as Generate,
+    { calls: 0 },
+  )
+  return fakeAi
+}
+const cron = (generate: Generate) => retryUnfinished(fake.client, { generate })
+const view = async (key: string) => (await loadFullPlan(fake.client, PLAN, key))?.view
+
+test('한 번 실패하면 5분 뒤 저절로 다시 만들고, 성공하면 열 수 있다', async () => {
+  clock.start()
   const { order: paid, key } = await pay()
-  const broken = (async () => { throw Object.assign(new Error('x'), { status: 503 }) }) as unknown as Generate
-  await runGeneration(fake.client, (await claimGeneration(fake.client, paid.id, 'first'))!, { generate: broken })
-  assert.equal((await loadFullPlan(fake.client, PLAN, key))?.view, 'failed')
+  const generate = ai(503, 'ok')
+  await runGeneration(fake.client, (await claimGeneration(fake.client, paid.id, 'first'))!, { generate })
+  assert.equal(await view(key), 'late')
+  assert.equal(order().generation_error, 'AI 오류 503')
 
-  assert.ok(await claimGeneration(fake.client, paid.id, 'retry'))
-  assert.equal(await claimGeneration(fake.client, paid.id, 'retry'), null) // 만드는 중
-  assert.equal((await loadFullPlan(fake.client, PLAN, key))?.view, 'making')
+  clock.pass(4)
+  assert.deepEqual(await cron(generate), { made: 0, failed: 0, refunded: 0 }) // 아직 때가 아니다
+  clock.pass(1)
+  assert.deepEqual(await cron(generate), { made: 1, failed: 0, refunded: 0 })
+  assert.equal(await view(key), 'ready')
+  assert.deepEqual([order().generation, order().generation_attempts, order().generation_error], ['done', 2, null])
+  clock.pass(60)
+  await cron(generate)
+  assert.equal(generate.calls, 2)
+})
 
-  order().generation_started_at = new Date(Date.now() - 301_000).toISOString()
-  assert.equal((await loadFullPlan(fake.client, PLAN, key))?.view, 'failed')
-  assert.ok(await claimGeneration(fake.client, paid.id, 'retry'))
+test('결제 직후 창이 닫혀 시작도 못 한 주문을 서버가 만든다', async () => {
+  clock.start()
+  await pay()
+  assert.equal((await cron(ai('ok'))).made, 1)
+})
+
+test('계속 실패하면 간격을 늘려 가다 24시간 뒤 멈추고 환불 대상이 된다', async () => {
+  clock.start()
+  const { key } = await pay()
+  const generate = ai(503)
+  const at: number[] = []
+  for (let minute = 0; minute <= (AUTO_RETRY_HOURS + 6) * 60; minute += 5) {
+    const before = generate.calls
+    await cron(generate)
+    if (generate.calls > before) at.push(minute)
+    if (minute === (AUTO_RETRY_HOURS - 1) * 60) assert.equal(await view(key), 'late')
+    clock.pass(5)
+  }
+  assert.deepEqual(at.slice(0, 8), [0, 5, 15, 35, 75, 155, 275, 395])
+  assert.ok(at.at(-1)! < AUTO_RETRY_HOURS * 60)
+  assert.equal(at.length, 16)
+  assert.equal(await view(key), 'refund-due')
+  assert.deepEqual(unfinished(order()), { state: 'refund-due', nextAt: null, due: false, cutOff: false })
+
+  // 관리자는 24시간 뒤에도 누를 수 있다
+  const claimed = await claimGeneration(fake.client, order().id, 'retry')
+  await runGeneration(fake.client, claimed!, { generate: ai('ok') })
+  assert.equal(await view(key), 'ready')
+})
+
+test('만드는 중에 서버가 죽으면 300초 뒤 다음 차례가 이어받는다', async () => {
+  clock.start()
+  const { order: paid, key } = await pay()
+  const dead = await claimGeneration(fake.client, paid.id, 'first') // 여기서 서버가 죽었다. 아무도 결과를 적지 않는다
+  assert.equal(await view(key), 'making')
+  clock.pass(4)
+  assert.equal((await cron(ai('ok'))).made, 0)
+  assert.equal(await claimGeneration(fake.client, paid.id, 'retry'), null) // 관리자도 아직 못 누른다
+  clock.pass(2)
+  assert.equal(unfinished(order()).cutOff, true)
+  const next = await claimGeneration(fake.client, paid.id, 'auto')
+  assert.equal(next?.generation_attempts, 2)
+
+  // 죽은 줄 알았던 앞 서버가 뒤늦게 실패를 적어도 새로 만드는 쪽을 건드리지 않는다
+  await runGeneration(fake.client, dead!, { generate: ai(503) })
+  assert.equal(order().generation, 'running')
+})
+
+test('예약 실행·관리자·손님 화면이 동시에 불러도 AI 는 한 번만 부른다', async () => {
+  clock.start()
+  const { order: paid } = await pay()
+  const generate = ai('ok')
+  await Promise.all([
+    cron(generate), cron(generate), cron(generate),
+    ...(['first', 'retry'] as const).map(async (from) => {
+      const claimed = await claimGeneration(fake.client, paid.id, from)
+      if (claimed) await runGeneration(fake.client, claimed, { generate })
+    }),
+  ])
+  assert.equal(generate.calls, 1)
+  assert.equal(order().generation_attempts, 1)
+})
+
+test('AI 계정 문제(402)면 1시간마다 해 보고, 충전하면 저절로 이어진다', async () => {
+  clock.start()
+  const { key } = await pay()
+  const generate = ai(402, 402, 'ok')
+  await cron(generate)
+  assert.match(order().generation_error!, /402/)
+  clock.pass(55)
+  await cron(generate)
+  assert.equal(generate.calls, 1)
+  clock.pass(5)
+  await cron(generate)
+  clock.pass(60) // 그 사이 충전했다
+  assert.equal((await cron(generate)).made, 1)
+  assert.equal(await view(key), 'ready')
+})
+
+test('토스에서 환불한 주문은 만들지 않고 환불됨으로 적는다', async () => {
+  clock.start()
+  const { key } = await pay()
+  const generate = ai('ok')
+  clock.pass((AUTO_RETRY_HOURS + 1) * 60)
+  assert.deepEqual(await cron(generate), { made: 0, failed: 0, refunded: 0 })
+  assert.equal(await view(key), 'refund-due')
+  toss.status = 'CANCELED' // 오너가 상점관리자에서 취소했다
+  assert.equal((await cron(generate)).refunded, 1)
+  assert.equal(await view(key), 'refunded')
+  assert.equal(generate.calls, 0)
+})
+
+test('승인 답을 잃고 손님이 창을 닫아도 서버가 결제를 확인하고 일정을 만든다', async () => {
+  clock.start()
+  const back = await startPayment()
+  Object.assign(toss, { onConfirm: 'lost-after-approval', lookup: 'down' })
+  assert.deepEqual(await confirmOrder(fake.client, PLAN, back), { state: 'checking' })
+  toss.lookup = 'ok'
+  assert.equal((await cron(ai('ok'))).made, 1)
+  assert.equal(order().status, 'paid')
+})
+
+test('이미 저장된 일정은 다시 만들지 않는다', async () => {
+  clock.start()
+  await pay()
+  plan().full_itinerary = full // 저장은 됐는데 주문에 '다 만듦'을 못 적었다
+  const generate = ai('ok')
+  await cron(generate)
+  assert.equal(generate.calls, 0)
+  assert.equal(order().generation, 'done')
+})
+
+test('다른 종류(시험·진짜)의 주문은 건드리지 않는다', async () => {
+  clock.start()
+  await pay()
+  setEnv({ NODE_ENV: 'production', VERCEL_ENV: 'production', ...keys('live') })
+  const generate = ai('ok')
+  await cron(generate)
+  assert.equal(generate.calls, 0)
+  assert.equal(order().status, 'paid')
 })
 
 test('닫혀 있으면 주문을 만들지도, 승인하지도 않는다', async () => {
