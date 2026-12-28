@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { canAutoGenerate, checkoutOpen, isTestMode } from './checkout-env.ts'
 import { ensureAccessKey, keyMatches, makeFullPlan, type Generate } from './full-plan.ts'
-import { FULL_PLAN_PRICE_KRW } from './orders.ts'
+import { AUTO_RETRY_HOURS, FULL_PLAN_PRICE_KRW } from './orders.ts'
 import { confirmPayment, findPayment, type TossResult } from './toss.ts'
 import type { FullItinerary, Order } from './types.ts'
 
@@ -21,9 +21,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const GENERATION_LIMIT_MS = 300_000
 
 const MINUTE_MS = 60_000
-
-/** 결제하고 이 시간이 지나도록 일정이 없으면 저절로 만들기를 멈추고 환불 대상으로 본다. **바꿀 때는 이 숫자만 고친다** */
-export const AUTO_RETRY_HOURS = 24
 
 /** 결제하고 이만큼 지나면 손님에게 '늦어지고 있다'고 알린다 */
 const LATE_AFTER_MS = 5 * MINUTE_MS
@@ -247,7 +244,7 @@ export function unfinished(order: Order): { state: 'running' | 'waiting' | 'refu
  * 이 주문의 일정을 만들 차례를 가져온다. 성공한 요청 하나만 돌려받는다.
  * 만드는 중(300초 안)이거나 다 만들었으면 null 이다.
  *
- * first 결제 직후 / retry 관리자가 누름 / auto 저절로 다시 만들기 (정해진 시각이 됐고 24시간 안일 때만)
+ * first 결제 직후 / retry 관리자가 누름 / auto 저절로 다시 만들기 (정해진 시각이 됐고 AUTO_RETRY_HOURS 안일 때만)
  */
 export async function claimGeneration(
   db: SupabaseClient,

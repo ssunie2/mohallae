@@ -2,9 +2,9 @@
 // 결제에서 틀리면 돈이 잘못 움직이는 것들을 지킨다. 진짜 토스·Supabase·AI 에는 닿지 않는다.
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { claimGeneration, confirmOrder, createOrder, loadFullPlan, openFullPlan, purchasable, retryUnfinished, runGeneration, unfinished, AUTO_RETRY_HOURS } from './checkout.ts'
+import { claimGeneration, confirmOrder, createOrder, loadFullPlan, openFullPlan, purchasable, retryUnfinished, runGeneration, unfinished } from './checkout.ts'
 import { canAutoGenerate, checkoutOpen } from './checkout-env.ts'
-import { FULL_PLAN_PRICE_KRW } from './orders.ts'
+import { AUTO_RETRY_HOURS, FULL_PLAN_PRICE_KRW } from './orders.ts'
 import type { Generate } from './full-plan.ts'
 import { fakeDb } from './testing/fake-db.ts'
 import type { FullItinerary, Order } from './types.ts'
@@ -277,7 +277,7 @@ test('결제 직후 창이 닫혀 시작도 못 한 주문을 서버가 만든�
   assert.equal((await cron(ai('ok'))).made, 1)
 })
 
-test('계속 실패하면 간격을 늘려 가다 24시간 뒤 멈추고 환불 대상이 된다', async () => {
+test('계속 실패하면 간격을 늘려 가다 정해진 시간이 지나면 멈추고 환불 대상이 된다', async () => {
   clock.start()
   const { key } = await pay()
   const generate = ai(503)
@@ -286,19 +286,26 @@ test('계속 실패하면 간격을 늘려 가다 24시간 뒤 멈추고 환불 
     const before = generate.calls
     await cron(generate)
     if (generate.calls > before) at.push(minute)
-    if (minute === (AUTO_RETRY_HOURS - 1) * 60) assert.equal(await view(key), 'late')
     clock.pass(5)
   }
-  assert.deepEqual(at.slice(0, 8), [0, 5, 15, 35, 75, 155, 275, 395])
-  assert.ok(at.at(-1)! < AUTO_RETRY_HOURS * 60)
-  assert.equal(at.length, 16)
+  assert.deepEqual(at, [0, 5, 15, 35, 75, 155, 275, 395, 515])
   assert.equal(await view(key), 'refund-due')
   assert.deepEqual(unfinished(order()), { state: 'refund-due', nextAt: null, due: false, cutOff: false })
 
-  // 관리자는 24시간 뒤에도 누를 수 있다
+  // 관리자는 그 뒤에도 누를 수 있다
   const claimed = await claimGeneration(fake.client, order().id, 'retry')
   await runGeneration(fake.client, claimed!, { generate: ai('ok') })
   assert.equal(await view(key), 'ready')
+})
+
+test('정해진 시간 직전까지는 늦어짐, 지나면 환불 대상이다', async () => {
+  clock.start()
+  const { key } = await pay()
+  clock.pass(AUTO_RETRY_HOURS * 60 - 1)
+  assert.equal(await view(key), 'late')
+  clock.pass(1)
+  assert.equal(await view(key), 'refund-due')
+  assert.equal(await claimGeneration(fake.client, order().id, 'auto'), null)
 })
 
 test('만드는 중에 서버가 죽으면 300초 뒤 다음 차례가 이어받는다', async () => {

@@ -5,7 +5,7 @@ import type { RefundText } from "./text";
  * 한국어 글과 절(section)의 순서 · id 를 똑같이 맞춰 주세요.
  *
  *   "글" → 문단 · ["글", "글"] → 점 목록 · { note: "글" } → 회색 상자
- *   **굵게** · \n → 줄 바꿈 · {메일} → 연락 메일 · {가격} → 전체 일정의 값
+ *   **굵게** · \n → 줄 바꿈 · {메일} → 연락 메일 · {가격} → 전체 일정의 값 · {시간} → 숫자만 (뒤에 hours)
  *   '.' 으로 끝난 문장 뒤는 저절로 줄이 바뀝니다
  */
 
@@ -13,7 +13,7 @@ import type { RefundText } from "./text";
 const notice = "Once you open the full plan, you cannot cancel the purchase just because you changed your mind.";
 
 const en: RefundText = {
-  updated: "27 December 2026",
+  updated: "28 December 2026",
   title: "Cancellations & Refunds",
   description: "When you get your money back, and when you don't. If we got it wrong, we make it right.",
   intro:
@@ -31,7 +31,7 @@ const en: RefundText = {
         "A travel information document our program writes from your answers. Nothing ships to you; you open it at a link. Your whole trip is in one document.",
         "It costs **{가격}**, however long your trip is.",
         [
-          "As soon as your payment goes through, you can open the full plan.",
+          "As soon as your payment goes through, we start writing your full plan. You can usually open it at the same link within a few minutes.",
           "Before you pay, you can see the whole free draft, so you know what kind of document you are getting.",
         ],
       ],
@@ -54,7 +54,7 @@ const en: RefundText = {
       body: [
         [
           "**You have not opened the full plan yet**\nTell us within 7 days of paying and you get all of it back. We will not ask why.",
-          "**Your payment went through but the full plan did not open**\nIf the document never got made, or will not open, you get all of it back.",
+          "**Your payment went through but the full plan did not open**\nIf we have not made your full plan within {시간} hours of your payment, you get all of it back without asking. If it was made but will not open, tell us and you get all of it back.",
           "**You were charged twice for the same order**\nWe refund the extra charge in full.",
         ],
       ],
@@ -101,6 +101,7 @@ const en: RefundText = {
       body: [
         "Email us at {메일}. Tell us the email you paid with and what went wrong. No form, no phone call.",
         "If a refund is due, we cancel the payment within 3 business days of your request. It goes back the way you paid; depending on your bank, it can take a few more days to show.",
+        "If we could not make your full plan within {시간} hours, you do not need to ask. We cancel the payment within 3 business days of the day you paid.",
         "If we are later than 3 business days, we add late-payment interest of 15% a year for the days we are late.",
       ],
     },

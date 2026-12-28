@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Metadata } from "next";
 import styles from "../mohallae.module.css";
 import { CONTACT_EMAIL, langFrom, type Lang } from "../content";
-import { FULL_PLAN_PRICE } from "@/lib/orders";
+import { AUTO_RETRY_HOURS, FULL_PLAN_PRICE } from "@/lib/orders";
 import SubHeader from "../_components/SubHeader";
 import { Footer } from "../_components/MoreSections";
 import type { Block, RefundText } from "./text";
@@ -20,12 +20,13 @@ import en from "./text-en";
  * 예전 주소 /refund 는 next.config.ts 에서 이 화면으로 보낸다.
  *
  * 정한 것 (써니 2026-11-20)
- * - 결제하면 전체 일정을 **바로 열어 볼 수 있다** → 손님이 연 뒤에는 단순 변심 환불 없음 (열기 전에는 7일 안에 전액).
+ * - 결제하면 전체 일정을 만들기 시작하고, 다 되면 손님이 연다 → 손님이 연 뒤에는 단순 변심 환불 없음 (열기 전에는 7일 안에 전액).
  *   법이 이걸 인정해 주는 조건: 결제 전에 알리고(동의 체크) + 맛보기를 준다(무료 초안) — 전자상거래법 제17조 2항 5호·6항.
  *   결제 기능을 만들 때 **동의 체크 · 동의한 시각 · 손님이 처음 연 시각**을 저장한다. 분쟁 때 우리가 증명해야 한다 (제17조 5항).
  * - 우리 잘못이면 다시 만들기나 전액 환불 중 손님이 고른다. 기한은 법 그대로(받은 날부터 3개월, 안 날부터 30일 — 제17조 3항).
  *   예전 '출발일까지'는 법보다 짧아서 뺐다. 법보다 손님에게 불리한 약속은 효력이 없다 (제35조).
  * - 환불은 요청한 날부터 3영업일 안에 결제 취소 (제18조). 예전 '3영업일 안에 답'은 고쳤다.
+ * - 결제하고 AUTO_RETRY_HOURS(lib/orders.ts) 안에 만들지 못하면 요청이 없어도 결제한 날부터 3영업일 안에 전액 (제15조 2항, 오너 2026-12-28).
  * - 연락 메일은 content.ts 의 CONTACT_EMAIL.
  *
  * 2026-11-21 더한 것 (써니 "넣어야 할 거랑 꼭 있어야 할 것들 다 넣어서") — 모두 법이 미리 알리라고 한 것
@@ -55,7 +56,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/mohallae/re
 export default async function RefundPage({ searchParams }: PageProps<"/mohallae/refund">) {
   const lang = langFrom((await searchParams).lang);
   const t = TEXT[lang];
-  // 글 안의 {메일} · {가격} 자리에 들어갈 것
+  // 글 안의 {메일} · {가격} · {시간} 자리에 들어갈 것
   const fill: Record<string, ReactNode> = {
     "{메일}": (
       <a href={`mailto:${CONTACT_EMAIL}`} className={`${styles.textLink} text-[var(--m-ink)]`}>
@@ -63,6 +64,7 @@ export default async function RefundPage({ searchParams }: PageProps<"/mohallae/
       </a>
     ),
     "{가격}": FULL_PLAN_PRICE,
+    "{시간}": AUTO_RETRY_HOURS,
   };
   const say = (s: string) => <Inline text={s} fill={fill} />;
 
@@ -127,7 +129,7 @@ function BlockView({ block, say }: { block: Block; say: (s: string) => ReactNode
 }
 
 /**
- * 글을 그린다. \n 은 줄 바꿈, **굵게** 는 굵은 글씨, {메일} · {가격} 은 fill 에 있는 것으로 바꾼다.
+ * 글을 그린다. \n 은 줄 바꿈, **굵게** 는 굵은 글씨, {메일} · {가격} · {시간} 은 fill 에 있는 것으로 바꾼다.
  * '.' 으로 끝난 문장 뒤는 저절로 줄을 바꾼다 (써니 2026-11-20 ". 으로 끝나는 문장도 내려줘") —
  * 마침표 뒤에 띄어쓰기가 있을 때만이라 $2.5 같은 숫자는 그대로다. 굵은 글씨가 마침표로 끝나도(…다.**) 같다.
  * 짝이 안 맞는 ** 나 모르는 {…} 는 글자 그대로 둔다 — 고치다 실수해도 화면이 깨지지 않게.

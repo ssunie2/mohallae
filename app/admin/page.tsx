@@ -1,9 +1,10 @@
 import { revalidatePath } from 'next/cache'
 import { redirect, unstable_rethrow } from 'next/navigation'
 import { supabaseServer } from '@/lib/supabase-server'
-import { AUTO_RETRY_HOURS, claimGeneration, runGeneration, unfinished } from '@/lib/checkout'
+import { claimGeneration, runGeneration, unfinished } from '@/lib/checkout'
 import { canAutoGenerate } from '@/lib/checkout-env'
 import { ensureAccessKey, makeFullPlan } from '@/lib/full-plan'
+import { AUTO_RETRY_HOURS } from '@/lib/orders'
 import type { ConsultationStatus, Order } from '@/lib/types'
 import { fullPlanHref } from '../mohallae/plan/[id]/format'
 import { PendingButton } from './PendingButton'
@@ -148,7 +149,7 @@ function UnfinishedNote({ order }: { order: Order }) {
         <p className="mt-3 text-sm font-semibold text-[var(--m-red)]">
           {order.is_test ? `${AUTO_RETRY_HOURS}시간이 지났습니다. 시험 결제라 돌려줄 돈은 없습니다.` : (
             <>
-              환불해 주세요 — 결제하고 {AUTO_RETRY_HOURS}시간이 지나도록 일정을 만들지 못했습니다.{' '}
+              환불해 주세요 — 결제하고 {AUTO_RETRY_HOURS}시간이 지나도록 일정을 만들지 못했습니다. 손님의 요청이 없어도 결제한 날부터 3영업일 안에 돌려드려야 합니다.{' '}
               <a href="https://app.tosspayments.com" className="underline underline-offset-4">토스 상점관리자</a>에서 결제를 취소하면 몇 분 뒤 여기에 ‘환불됨’으로 바뀝니다.
             </>
           )}
