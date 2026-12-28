@@ -357,5 +357,10 @@ export const footer = {
   tagline: "모할래? · what shall we do?",
   place: { ko: "대한민국 서울", en: "Seoul, Korea" },
   faq: { ko: "자주 묻는 것", en: "Questions" },
+  terms: { ko: "이용약관", en: "Terms" },
   privacy: { ko: "개인정보 처리방침", en: "Privacy" },
+  refund: { ko: "취소·환불", en: "Refunds" },
 };
+
+/** 손님이 메일을 보낼 주소 — 개인정보 처리방침 · 이용약관 · 취소·환불 규정이 같이 쓴다. */
+export const CONTACT_EMAIL = "hello@mohallae.com";
