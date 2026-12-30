@@ -27,8 +27,8 @@ export const fullCopy = {
   howLong: { ko: "머무는 시간", en: "Time there" },
   cost: { ko: "드는 돈", en: "Cost" },
   keepLink: {
-    ko: "이 링크를 보관하세요 — 전체 일정은 여기 그대로 있습니다",
-    en: "Keep this link — your full plan stays here",
+    ko: "이 링크를 보관하세요 — 전체 일정은 여행이 끝나고 1년 동안 여기 있습니다",
+    en: "Keep this link — your full plan stays here until 1 year after your trip ends",
   },
 } satisfies Record<string, Pair<string>>;
 

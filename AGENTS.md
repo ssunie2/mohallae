@@ -49,7 +49,7 @@
 | GitHub 저장소 `ssunie2/korea-travel-consulting` | https://github.com/ssunie2/korea-travel-consulting | 선경 (@ssunie2) | 초대 수락 완료 ✅ |
 | Supabase 조직 / 프로젝트 `korea-travel-consulting` | https://supabase.com/dashboard/projects | 선경 | 초대 수락 완료 ✅ |
 | Vercel `korea-travel-consulting` | https://vercel.com/dashboard | 선경 | **대시보드 접근 불가** — 무료 플랜은 팀원 초대가 없다 |
-| Google AI Studio (초안 쓰는 AI 키·사용량) | https://aistudio.google.com | 선경 | — |
+| Vercel AI Gateway (일정 쓰는 AI 키·사용량·충전) | https://vercel.com/muxolab/~/ai-gateway | 뮤조 (`muxolab` 팀) | — |
 
 ### 자주 여는 주소
 

@@ -1,3 +1,4 @@
+import { checkCosts } from './money.ts'
 import type { FreeItinerary, FullItinerary } from './types'
 
 /**
@@ -13,6 +14,8 @@ import type { FreeItinerary, FullItinerary } from './types'
  *    형식(스키마)은 칸이 있는지만 보고, 빈 글자("")는 막지 못한다
  * 3. 초안이 있으면 **초안의 장소가 유료 일정에 빠짐없이 있다** — 초안에서 본 그 날의 메인 장소에 팁이 붙어야 하니까.
  *    휴무일 때문에 다른 날로 옮긴 경우는 허용하므로(지시문 참고) 날은 따지지 않고 전체에서 찾는다.
+ * 4. 총액이 비용 항목의 합과 같다
+ * 5. 쓰면 안 되는 말이 없다 (forbiddenWords)
  */
 export function checkFullPlan(full: FullItinerary, dayCount: number, draft?: FreeItinerary | null): string[] {
   const problems: string[] = []
@@ -50,7 +53,33 @@ export function checkFullPlan(full: FullItinerary, dayCount: number, draft?: Fre
     }
   }
 
+  if (full?.costBreakdown) problems.push(...checkCosts(full))
+  problems.push(...forbiddenWords(full))
+
   return problems
+}
+
+/** 무료 초안의 검사. 하루 세 곳인지는 형식(스키마)이 본다 */
+export function checkFreeDraft(draft: FreeItinerary, dayCount: number): string[] {
+  const problems = forbiddenWords(draft)
+  if (draft.days.length !== dayCount) problems.push(`날 수가 ${dayCount}일이 아니라 ${draft.days.length}일입니다`)
+  if (!filled(draft.totalEstimate)) problems.push('예상 금액을 읽을 수 없습니다')
+  return problems
+}
+
+/** AGENTS.md 3장의 '화면 문구에 쓰지 않는 말'. 우리가 대신 해 준다는 뜻이 되면 여행업 등록 대상이 된다 */
+const FORBIDDEN: [string, RegExp][] = [
+  ['we book', /\bwe(?:['’]ll| will| can)? book\b/i],
+  ['we arrange', /\bwe(?:['’]ll| will| can)? arrange\b/i],
+  ['on your behalf', /\bon your behalf\b/i],
+  ['예약해 드립니다', /예약해\s*(?:드립|드려|드리|드릴)/],
+  ['통역', /통역/],
+  ['현지에서 도와드립니다', /현지에서\s*도와\s*(?:드립|드려|드리|드릴)/],
+]
+
+export function forbiddenWords(value: unknown): string[] {
+  const text = JSON.stringify(value) ?? ''
+  return FORBIDDEN.filter(([, pattern]) => pattern.test(text)).map(([word]) => `쓰면 안 되는 말이 있습니다: ${word}`)
 }
 
 const filled = (text: unknown) => typeof text === 'string' && text.trim().length > 0

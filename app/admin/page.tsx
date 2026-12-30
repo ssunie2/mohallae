@@ -1,11 +1,11 @@
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
-import { notFound, redirect, unstable_rethrow } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { isAdmin } from '@/lib/admin-auth'
 import { supabaseServer } from '@/lib/supabase-server'
 import { claimGeneration, runGeneration, unfinished } from '@/lib/checkout'
 import { canAutoGenerate } from '@/lib/checkout-env'
-import { ensureAccessKey, makeFullPlan } from '@/lib/full-plan'
+import { ensureAccessKey, failureReason, makeFullPlan } from '@/lib/full-plan'
 import { AUTO_RETRY_HOURS } from '@/lib/orders'
 import type { ConsultationStatus, Order } from '@/lib/types'
 import { fullPlanHref } from '../mohallae/plan/[id]/format'
@@ -13,7 +13,7 @@ import { PendingButton } from './PendingButton'
 import { Figtree } from 'next/font/google'
 import base from '../mohallae/mohallae.module.css'
 
-// 유료 일정 생성에 시간이 걸린다. 무료(12.7초)보다 내용이 많아 더 걸린다.
+// 유료 일정 생성에 시간이 걸린다. 무료보다 내용이 많아 더 걸린다. AI 에는 그중 270초를 준다(lib/full-plan.ts)
 export const maxDuration = 300
 
 // 항상 최신을 읽는다. 신청 목록은 미리 만들어두면 안 된다.
@@ -76,7 +76,11 @@ async function generateFullPlan(formData: FormData) {
   'use server'
   await requireAdmin()
   const planId = String(formData.get('planId'))
-  const problems = await makeFullPlan(supabaseServer(), planId)
+  const problems = await makeFullPlan(supabaseServer(), planId).catch((e) => {
+    const why = failureReason(e)
+    console.error('유료 일정 만들기 실패:', planId, why)
+    return [why]
+  })
   if (problems.length > 0) redirect(failedHref(planId, problems))
   revalidatePath('/admin')
 }
@@ -112,19 +116,8 @@ async function generateTestPlan(formData: FormData) {
   if (!planId) redirect(`/admin?failed=test&why=${encodeURIComponent('초안 번호를 찾지 못했습니다 — 초안 주소를 그대로 붙여 넣어 보세요')}`)
   const form = new FormData()
   form.set('planId', planId)
-  try {
-    await generateFullPlan(form)
-  } catch (e) {
-    unstable_rethrow(e) // 검사에 걸렸을 때의 redirect 는 그대로 보낸다
-    // AI 가 시간 안에 못 끝냈거나 오류를 냈다 — 빈 오류 화면 대신 이유를 이 칸 아래에 띄운다
-    const err = e as { name?: string; status?: number; message?: string }
-    const why = err.name === 'TimeoutError' || err.name === 'AbortError'
-      ? 'AI 가 시간 안에 끝내지 못했습니다 — 한 번 더 눌러 보세요'
-      : `AI 오류 ${err.status ?? ''} ${String(err.message ?? e).slice(0, 120)}`
-    console.error('시험용 유료 일정 실패:', planId, e)
-    redirect(`/admin?failed=test&why=${encodeURIComponent(why)}`)
-  }
-  // 검사에 걸리면 generateFullPlan 이 /admin?failed= 로 보낸다. 여기까지 왔으면 저장됐다
+  await generateFullPlan(form)
+  // 못 만들었으면 generateFullPlan 이 /admin?failed= 로 보낸다. 여기까지 왔으면 저장됐다
   redirect(fullPlanHref(planId, (await ensureAccessKey(supabaseServer(), planId)) ?? '', 'ko'))
 }
 

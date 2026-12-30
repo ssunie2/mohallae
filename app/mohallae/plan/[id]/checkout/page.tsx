@@ -130,6 +130,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
             ))}
           </ul>
           <p className={styles.small}>{plans.full.how[lang]}</p>
+          <p className={styles.small}>{copy.delivery[lang]}</p>
           <dl className={styles.total}>
             <dt>{copy.total[lang]}</dt>
             <dd>

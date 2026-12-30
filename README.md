@@ -18,7 +18,7 @@ cp .env.example .env.local
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 대시보드 > Project Settings > API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 같은 화면 |
-| `GEMINI_API_KEY` | Google AI Studio (아직 없으면 비워둬도 실행은 됨) |
+| `AI_GATEWAY_API_KEY`, `AI_GATEWAY_FREE_KEY` | Vercel 대시보드 > AI Gateway > API Keys (아직 없으면 비워둬도 실행은 됨. 초안만 안 만들어진다) |
 
 ```bash
 npm run dev

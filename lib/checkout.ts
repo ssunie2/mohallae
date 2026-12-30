@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { isAccountProblem } from './ai.ts'
 import { canAutoGenerate, checkoutOpen, isTestMode } from './checkout-env.ts'
-import { ensureAccessKey, keyMatches, makeFullPlan, type Generate } from './full-plan.ts'
+import { ensureAccessKey, failureReason, keyMatches, makeFullPlan, type Generate } from './full-plan.ts'
 import { AUTO_RETRY_HOURS, FULL_PLAN_PRICE_KRW } from './orders.ts'
 import { confirmPayment, findPayment, type TossResult } from './toss.ts'
 import type { FullItinerary, Order } from './types.ts'
@@ -211,12 +212,9 @@ async function mark(db: SupabaseClient, order: Order, change: Partial<Order>): P
 
 // ── 일정 만들기 ─────────────────────────────────────────
 
-/** 충전이나 키가 필요한 실패(계정 문제). 자주 다시 해도 소용없다 */
-const ACCOUNT_ERRORS = [401, 402, 403]
-
 /** 실패한 뒤 얼마나 기다렸다 다시 만들지: 5 · 10 · 20 · 40 · 80분, 그 뒤로는 2시간마다. 계정 문제면 늘 1시간 */
 function retryDelayMs(attempts: number, httpStatus?: number) {
-  if (ACCOUNT_ERRORS.includes(httpStatus ?? 0)) return 60 * MINUTE_MS
+  if (isAccountProblem(httpStatus)) return 60 * MINUTE_MS
   return Math.min(5 * 2 ** (attempts - 1), 120) * MINUTE_MS
 }
 
@@ -296,16 +294,9 @@ export async function runGeneration(
     if (made.error) throw new Error(made.error.message)
     problems = made.data ? [] : await makeFullPlan(db, order.plan_id!, options)
   } catch (e) {
-    const err = e as { name?: string; status?: number; statusCode?: number }
-    http = err.status ?? err.statusCode // AI 라이브러리마다 이름이 다르다
-    problems = [
-      err.name === 'TimeoutError' || err.name === 'AbortError'
-        ? 'AI 가 시간 안에 끝내지 못했습니다'
-        : ACCOUNT_ERRORS.includes(http ?? 0)
-          ? `AI 계정 문제 ${http} — 충전이나 키를 확인해 주세요`
-          : `AI 오류 ${http ?? ''}`.trim(),
-    ]
-    console.error('유료 일정 만들기 실패:', order.id, err.name, http)
+    http = (e as { status?: number }).status
+    problems = [failureReason(e)]
+    console.error('유료 일정 만들기 실패:', order.id, problems[0])
   }
   const failed = problems.length > 0
   const { error } = await db

@@ -65,12 +65,25 @@ test("'그 외' 로 적은 글이 너무 길면 잘라낸다", () => {
 
 test('객관식 답 목록이 너무 많으면 잘라낸다', () => {
   const many = Array.from({ length: 50 }, (_, i) => `x${i}`)
-  const r = validatePlanInput({ ...good, avoid: many, dietary: many })
+  const r = validatePlanInput({ ...good, avoid: many, dietary: many, sensitiveConsent: true })
   assert.equal(r.ok && r.value.avoid?.length, 8)
   assert.equal(r.ok && r.value.dietary?.length, 12)
 })
 
 test('빈 문자열은 답으로 치지 않는다', () => {
-  const r = validatePlanInput({ ...good, dietary: ['할랄', '   ', ''] })
+  const r = validatePlanInput({ ...good, dietary: ['할랄', '   ', ''], sensitiveConsent: true })
   assert.deepEqual(r.ok && r.value.dietary, ['할랄'])
+})
+
+test('종교·건강 답은 동의가 정확히 true 일 때만 받는다. 목록에 없는 값도 동의 없이는 버린다', () => {
+  const all = ['Halal', 'Vegetarian', 'Vegan', 'Food allergy', 'Nut allergy', 'Allergy: kiwi', 'Wheelchair access', 'Hard to walk far', '글루텐 프리', 'No spicy food', 'Stroller']
+  const dietary = (body: object) => {
+    const r = validatePlanInput({ ...good, dietary: all, ...body })
+    assert.ok(r.ok)
+    return r.value.dietary
+  }
+  for (const body of [{}, ...[false, null, 'true', 'yes', 1, [true], {}].map((sensitiveConsent) => ({ sensitiveConsent }))]) {
+    assert.deepEqual(dietary(body), ['No spicy food', 'Stroller'], JSON.stringify(body))
+  }
+  assert.deepEqual(dietary({ sensitiveConsent: true }), all)
 })

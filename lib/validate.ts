@@ -1,3 +1,4 @@
+import { isSensitive } from './sensitive.ts'
 import type { PlanInput } from './types'
 
 /**
@@ -87,7 +88,9 @@ export function validatePlanInput(raw: unknown): { ok: true; value: PlanInput } 
       dayRhythm: text(d.dayRhythm, 40),
       occasion: text(d.occasion, 40),
       avoid: list(d.avoid, 8),
-      dietary: list(d.dietary, 12),
+      // 종교·건강을 드러낼 수 있는 답은 따로 동의한 때에만 받는다 (개인정보 보호법 제23조).
+      // 여기서 버리면 AI 에도 DB 에도 가지 않는다. 화면이 보낸 값을 믿지 않고 정확히 true 일 때만 동의로 친다
+      dietary: list(d.dietary, 12).filter((v) => d.sensitiveConsent === true || !isSensitive(v)),
       language: typeof d.language === 'string' && /^[a-z]{2}$/.test(d.language) ? d.language : 'en',
     },
   }

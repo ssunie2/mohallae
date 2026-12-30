@@ -13,7 +13,7 @@ import type { RefundText } from "./text";
 const notice = "Once you open the full plan, you cannot cancel the purchase just because you changed your mind.";
 
 const en: RefundText = {
-  updated: "28 December 2026",
+  updated: "29 December 2026",
   title: "Cancellations & Refunds",
   description: "When you get your money back, and when you don't. If we got it wrong, we make it right.",
   intro:
@@ -67,7 +67,7 @@ const en: RefundText = {
         [
           "The plan goes to a city you did not ask for",
           "The dates or the length do not match what you told us",
-          "We recommended something you told us you cannot eat or cannot reach\nHalal, an allergy, wheelchair access and so on",
+          "We recommended something you told us you cannot eat or cannot reach\nHalal, an allergy, wheelchair access and so on. An answer you did not agree to let us use is left out of the plan, so it does not count here",
           "The document is empty or unreadable",
         ],
         "For these, tell us within 3 months of getting the document, and within 30 days of when you found out (or could have found out) about the problem. Finding out during your trip is fine.",

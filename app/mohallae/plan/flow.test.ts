@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import {
   AIRPORTS, AREAS, BUDGETS, BUYS, CHILDREN, COMPANIONS, CURATED, ENDS, FOODS, INITIAL_STATE, INTERESTS, OPEN_PLACES, RIDES, STARTS, STEPS, TRANSPORTS,
-  autoAdvance, flowReducer, optionsFor, pack, panelPhotos, postcardPhotos, stepError, stepOrder, toPlanRequest, visibleFields,
+  autoAdvance, consented, flowReducer, optionsFor, pack, panelPhotos, postcardPhotos, sensitiveNeeds, stepError, stepOrder, toPlanRequest, visibleFields,
 } from "./flow.ts";
 import type { Answers, FlowState, PlanRequest, StepId } from "./flow.ts";
 
@@ -17,6 +17,7 @@ const dates = (s: FlowState, a: string, b: string) => flowReducer(s, { type: "in
 const people = (s: FlowState, n: number) => flowReducer(s, { type: "input", field: "travelers", values: [String(n)] });
 const other = (s: FlowState, field: string, text: string | null) => flowReducer(s, { type: "other", field, text });
 const goto = (s: FlowState, to: StepId) => flowReducer(s, { type: "goto", to });
+const consent = (s: FlowState, on = true) => flowReducer(s, { type: "consent", on });
 const resume = (s: FlowState, from?: StepId) => flowReducer(s, { type: "resume", from });
 /** 한 줄짜리 질문: 고르고 다음으로 (화면에서는 고르면 저절로 넘어간다) */
 const pick = (s: FlowState, field: string, value: string) => next(choose(s, field, value));
@@ -123,6 +124,7 @@ test("러프 한 바퀴: 보내는 값", () => {
     occasion: undefined,
     avoid: [],
     dietary: [],
+    sensitiveConsent: false,
     language: "en",
   });
   withinLimits(req);
@@ -147,7 +149,7 @@ test("디테일 한 바퀴: 보내는 값", () => {
   s = flowReducer(s, { type: "set", key: "currency", value: "EUR" });
   s = pick(s, "budget", "undecided");
   s = next(choose(choose(s, "adventure", "familiar"), "spicy", "none"));
-  s = next(choose(choose(s, "needs", "allergy"), "needs", "stroller"));
+  s = next(consent(choose(choose(s, "needs", "allergy"), "needs", "stroller")));
   s = next(other(choose(s, "allergy", "shellfish"), "allergy", "kiwi"));
   s = pick(s, "pace", "slow");
   s = next(choose(s, "avoid", "crowds"));
@@ -191,6 +193,7 @@ test("디테일 한 바퀴: 보내는 값", () => {
     avoid: ["Crowded places"],
     // 알레르기를 자세히 골랐으니 'Food allergy' 대신 그것을, 맨 앞에. 매운 걸 못 먹으면 식단으로
     dietary: ["Shellfish allergy", "Allergy: kiwi", "Stroller", "No spicy food"],
+    sensitiveConsent: true,
     language: "ko",
   });
   withinLimits(req);
@@ -376,6 +379,7 @@ test("식단: '없어요'는 혼자 고른다. 알레르기를 고르면 무엇�
   assert.deepEqual(s.answers.needs, ["none"]);
   s = choose(s, "needs", "allergy");
   assert.deepEqual(s.answers.needs, ["allergy"]);
+  s = consent(s);
   assert.ok(stepOrder(s.answers).includes("allergy"));
   s = resume(s, "needs");
   assert.equal(s.step, "review", "알레르기 종류는 고르지 않아도 된다");
@@ -396,6 +400,43 @@ test("식단: '없어요'는 혼자 고른다. 알레르기를 고르면 무엇�
   const req = toPlanRequest(d.answers, "en");
   assert.deepEqual(req.dietary, ["No spicy food"]);
   assert.ok(req.styles.includes("Food: tries a little"));
+});
+
+test("민감한 답: 동의해야 보낸다. 동의하지 않아도 지나가고, 그 답만 빠지고, 알레르기 종류는 묻지 않는다", () => {
+  const start = goto(roughToReview(), "needs");
+  const dietary = (s: FlowState) => toPlanRequest(s.answers, "en").dietary;
+  // 민감하지 않은 답에는 동의를 묻지 않는다
+  let s = choose(choose(start, "needs", "stroller"), "needs", "spicy");
+  assert.deepEqual(sensitiveNeeds(s.answers), []);
+  assert.equal(consent(s).answers.consent, undefined, "물을 것이 없으면 동의도 남지 않는다");
+  assert.deepEqual(dietary(s), ["Stroller", "No spicy food"]);
+
+  s = choose(choose(s, "needs", "halal"), "needs", "allergy");
+  assert.deepEqual(sensitiveNeeds(s.answers).map((o) => o.id), ["halal", "allergy"]);
+  assert.equal(consented(s.answers), false, "처음에는 체크되어 있지 않다");
+  assert.ok(!stepOrder(s.answers).includes("allergy"));
+  assert.equal(next(s).step, "pace", "동의하지 않아도 지나간다");
+  assert.deepEqual(dietary(s), ["Stroller", "No spicy food"]);
+  assert.equal(toPlanRequest(s.answers, "en").sensitiveConsent, false);
+
+  s = other(choose(next(consent(s)), "allergy", "nut"), "allergy", "kiwi");
+  assert.equal(s.step, "allergy");
+  assert.deepEqual(dietary(s), ["Nut allergy", "Allergy: kiwi", "Stroller", "No spicy food", "Halal"]);
+  // 뒤로 갔다가 다른 답을 풀어도 동의는 남는다
+  s = choose(back(s), "needs", "halal");
+  assert.deepEqual(dietary(s), ["Nut allergy", "Allergy: kiwi", "Stroller", "No spicy food"]);
+  assert.equal(toPlanRequest(s.answers, "en").sensitiveConsent, true);
+  // 동의를 풀면 알레르기 종류까지 사라진다
+  const off = consent(s, false);
+  assert.equal(off.answers.allergy, undefined);
+  assert.equal(off.answers["allergy:other"], undefined);
+  assert.deepEqual(dietary(off), ["Stroller", "No spicy food"]);
+  // 민감한 답을 모두 풀거나 '없어요'를 고르면 동의도 지운다 — 다시 고르면 다시 묻는다
+  for (const cleared of [choose(s, "needs", "allergy"), choose(s, "needs", "none")]) {
+    assert.equal(cleared.answers.consent, undefined);
+    assert.equal(consented(choose(cleared, "needs", "wheelchair").answers), false);
+  }
+  assert.equal(consent(next(s)).answers, next(s).answers, "다른 화면에서는 동의를 바꾸지 못한다");
 });
 
 test("숙소(디테일만): 정했으면 동네를 묻고(직접 적기도), 아직이면 묻지 않는다", () => {
@@ -440,7 +481,7 @@ test("어떤 보기를 골라도 보내는 값은 서버 한도 안이다", () =
     foods: ["bbq", "chicken", "tteokbokki", "bibimbap", "naengmyeon", "gukbap", "street", "hanjeongsik"],
     dates: ["2100-01-01", "2100-01-30"], arrive: ["late"], leave: ["early"], who: ["family"], kids: all(CHILDREN), travelers: ["20"],
     visited: ["again"], stay: ["booked"], stayArea: [], "stayArea:other": ["y".repeat(40)], budget: ["350to500"],
-    adventure: ["some"], spicy: ["hot"], needs: ["halal", "vegetarian", "vegan", "allergy", "wheelchair", "stroller", "walk"],
+    adventure: ["some"], spicy: ["hot"], consent: ["yes"], needs: ["halal", "vegetarian", "vegan", "allergy", "wheelchair", "stroller", "walk"],
     allergy: ["nut", "shellfish", "dairy", "wheat", "egg"], "allergy:other": ["z".repeat(40)], pace: ["full"],
     avoid: ["crowds", "stairs", "long", "late", "queues", "touristy"], "avoid:other": ["w".repeat(40)],
     start: ["11"], end: ["late"], transport: ["transit"], subway: ["new"], airport: ["icn"], ride: ["compare"], hanbok: ["yes"],
