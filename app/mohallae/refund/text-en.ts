@@ -8,12 +8,20 @@ import type { RefundText } from "./text";
  *   **굵게** · \n → 줄 바꿈 · {메일} → 연락 메일 · {가격} → 전체 일정의 값
  *   '.' 으로 끝난 문장 뒤는 저절로 줄이 바뀝니다
  */
+
+// 결제 화면과 '전체 일정 열기' 버튼 위에도 나가는 글 (text-ko.ts 의 설명 참고)
+const notice = "Once you open the full plan, you cannot cancel the purchase just because you changed your mind.";
+
 const en: RefundText = {
   updated: "27 December 2026",
   title: "Cancellations & Refunds",
   description: "When you get your money back, and when you don't. If we got it wrong, we make it right.",
   intro:
     "In one line:\nLook at the free draft before you pay. Once you open the full plan, changing your mind is not a reason for a refund. If we got it wrong, we make it right.",
+
+  notice,
+  unopened: "If you have not opened it yet, you get all of it back within 7 days of paying.",
+  agree: "I understand that once I open the full plan, changing my mind is not a reason for a refund, and I agree to the refund policy.",
 
   sections: [
     {
@@ -76,7 +84,7 @@ const en: RefundText = {
           "A place we named has closed, changed its price, or its transport changed\nThat is not something we control",
         ],
         {
-          note: "**We tell you this before you pay.** Once you open the full plan, you cannot cancel the purchase just because you changed your mind. This appears right above the pay button, and you tick a box to agree before you can pay.",
+          note: `**We tell you this before you pay.** ${notice} This appears right above the pay button, and you tick a box to agree before you can pay.`,
         },
       ],
     },

@@ -1,4 +1,4 @@
-import { FULL_PLAN_PRICE } from "@/lib/orders";
+import { FULL_PLAN_PRICE, FULL_PLAN_PRICE_KRW_LABEL } from "@/lib/orders";
 import type { Pair } from "../../content";
 
 /**
@@ -42,6 +42,7 @@ export const draftCopy = {
   // 일정은 준비됐고 막힌 건 카드 결제뿐이라 그대로 말한다 (써니 · 뮤조 리뷰 2026-12-21. 전에는 '전체 일정은 준비 중')
   fullPlanClosed: { ko: "카드 결제를 준비 중입니다", en: "Card payment is coming soon" },
   price: FULL_PLAN_PRICE,
+  inWon: { ko: `원화 ${FULL_PLAN_PRICE_KRW_LABEL}으로 결제됩니다`, en: `Charged as ${FULL_PLAN_PRICE_KRW_LABEL} in Korean won` },
   copyLink: { ko: "링크 복사", en: "Copy link" },
   copied: { ko: "복사했습니다", en: "Copied" },
   copyFailed: {

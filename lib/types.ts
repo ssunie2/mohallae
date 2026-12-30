@@ -195,6 +195,29 @@ export type Plan = {
   interests: string | null
   language: string
   itinerary: FreeItinerary | null
+  /**
+   * 유료 전체 일정을 여는 열쇠. **주소에 이 값이 같이 있어야만** 문서가 열린다.
+   * 결제가 확정되거나 관리자가 일정을 만들 때 채운다. 그 전에는 `null` 이다.
+   */
+  full_access_key: string | null
+}
+
+/** orders 테이블 한 줄 (supabase/migrations/20261227120000_orders.sql) */
+export type Order = {
+  id: string
+  created_at: string
+  plan_id: string | null
+  email: string
+  language: 'ko' | 'en'
+  amount: number
+  is_test: boolean
+  status: 'pending' | 'confirming' | 'paid' | 'failed' | 'refunded'
+  payment_key: string | null
+  agreed_at: string
+  paid_at: string | null
+  opened_at: string | null
+  generation: 'none' | 'running' | 'done' | 'failed'
+  generation_started_at: string | null
 }
 
 export type ConsultationStatus = 'received' | 'in_progress' | 'done' | 'cancelled'

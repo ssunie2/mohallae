@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Instrument_Serif } from "next/font/google";
+import { loadFullPlan } from "@/lib/checkout";
 import { supabaseServer } from "@/lib/supabase-server";
 import { t } from "@/lib/copy";
-import type { FullItinerary, Plan, PlaceRecommendation } from "@/lib/types";
+import type { PlaceRecommendation } from "@/lib/types";
 
 const display = Instrument_Serif({
   weight: "400",
@@ -35,17 +36,19 @@ function Places({ title, items }: { title: string; items: PlaceRecommendation[] 
   );
 }
 
-export default async function FullPlanPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function FullPlanPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ k?: string }>;
+}) {
+  const [{ id }, { k }] = await Promise.all([params, searchParams]);
 
-  const { data, error } = await supabaseServer().from("plans").select("*").eq("id", id).maybeSingle();
-  if (error || !data) notFound();
-
-  const plan = data as Plan & { full_itinerary: FullItinerary | null };
-  // 아직 만들지 않은 초안의 유료 주소는 존재하지 않는 것으로 취급한다.
-  if (!plan.full_itinerary) notFound();
-
-  const trip = plan.full_itinerary;
+  // 이 주소는 새 화면으로 넘어간다(next.config.ts). 넘기기를 지우더라도 열쇠 없이 열리거나 '열기' 전에 보이지 않게 막아 둔다
+  const state = await loadFullPlan(supabaseServer(), id, k);
+  if (state?.view !== "open") notFound();
+  const trip = state.itinerary;
 
   return (
     <div

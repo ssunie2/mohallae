@@ -2,7 +2,7 @@ import Link from "next/link";
 import base from "../mohallae.module.css";
 import styles from "../landing.module.css";
 import { FULL_PLAN_PRICE, PAID_ORDERS_OPEN } from "@/lib/orders";
-import { ask, footer, nav, planHref, plans, steps, withLang, type Lang } from "../content";
+import { ask, chargedInWon, footer, nav, planHref, plans, steps, withLang, type Lang } from "../content";
 import BusinessInfo from "./BusinessInfo";
 import Wordmark from "./Wordmark";
 
@@ -94,6 +94,7 @@ function PaidHead({ lang }: { lang: Lang }) {
         <p className={styles.priceNow}>
           <small>{full.anyLength[lang]}</small>
           <span className={styles.price}>{FULL_PLAN_PRICE}</span>
+          <small>{chargedInWon[lang]}</small>
         </p>
       </div>
     </div>

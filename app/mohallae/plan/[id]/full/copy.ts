@@ -30,3 +30,51 @@ export const fullCopy = {
     en: "Keep this link — your full plan stays here",
   },
 } satisfies Record<string, Pair<string>>;
+
+/** 결제한 뒤 일정을 열기 전까지의 화면 (PlanStatus.tsx). 메일은 아직 보내지 않으므로 링크를 저장하라고 안내한다 */
+export const statusCopy = {
+  making: {
+    title: { ko: "전체 일정을 만들고 있습니다", en: "We're writing your full plan" },
+    body: {
+      ko: "결제가 끝났습니다. 보통 1~3분, 길면 5분쯤 걸립니다. 이 창을 닫으셔도 계속 만들어지고, 아래 링크로 다시 들어오시면 됩니다.",
+      en: "Your payment went through. This usually takes 1 to 3 minutes, 5 at most. You can close this window and come back with the link below.",
+    },
+  },
+  failed: {
+    title: { ko: "일정을 끝까지 만들지 못했습니다", en: "We couldn't finish your plan" },
+    body: {
+      ko: "죄송합니다. 결제는 그대로 살아 있으니 다시 결제하지 마세요. 아래 버튼을 누르시면 추가 비용 없이 다시 만듭니다. 계속 안 되면 전액 돌려드립니다:",
+      en: "We're sorry. Your payment is safe, so please don't pay again. Press the button to write it again at no extra cost. If it keeps failing, we'll refund you in full:",
+    },
+  },
+  ready: {
+    title: { ko: "전체 일정이 준비됐습니다", en: "Your full plan is ready" },
+    body: { ko: "아래 버튼을 누르시면 바로 열립니다.", en: "Press the button below to open it." },
+  },
+  refunded: {
+    title: { ko: "환불된 주문입니다", en: "This order was refunded" },
+    body: {
+      ko: "결제가 취소되어 이 일정은 열 수 없습니다. 잘못된 것 같으면 메일 주세요:",
+      en: "The payment was cancelled, so this plan can't be opened. If this looks wrong, email us:",
+    },
+  },
+  "test-waiting": {
+    title: { ko: "시험 결제가 끝났습니다", en: "The test payment worked" },
+    body: {
+      ko: "실제로 돈이 나가지 않았고, 시험 결제에서는 일정을 저절로 만들지 않습니다.",
+      en: "No money was taken. Test payments don't create a plan automatically.",
+    },
+  },
+  test: { ko: "시험 결제로 만든 주문입니다", en: "This order used a test payment" },
+  remake: { ko: "다시 만들기", en: "Write it again" },
+  open: { ko: "전체 일정 열기", en: "Open my full plan" },
+  openFailed: {
+    ko: "결제 상태를 확인하지 못해 아직 열지 않았습니다. 잠시 뒤에 다시 눌러 주세요.",
+    en: "We couldn't check your payment, so the plan is still closed. Please try again in a moment.",
+  },
+  saveTitle: { ko: "이 링크를 저장해 두세요", en: "Save this link" },
+  save: {
+    ko: "이 링크가 있어야 전체 일정을 다시 열 수 있습니다. 다른 사람에게는 보내지 마세요.",
+    en: "You need this link to open your full plan again. Please don't share it.",
+  },
+};

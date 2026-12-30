@@ -12,18 +12,25 @@ export default function TopBar({
   lang,
   planId,
   isSample = false,
-  full = false,
+  sub = "",
+  query = {},
+  label,
 }: {
   lang: Lang;
   planId: string;
   isSample?: boolean;
-  /** 유료 전체 일정 화면 (/mohallae/plan/[id]/full) — 언어 단추가 그 주소에 머물고, 오른쪽 표시가 '전체 일정'이 된다 */
-  full?: boolean;
+  /** 초안 아래 화면의 주소 뒷부분 (/full, /checkout) — 언어 단추가 그 주소에 머문다 */
+  sub?: string;
+  /** 언어를 바꿔도 주소에 남아야 하는 값 (유료 일정의 열쇠 k) */
+  query?: Record<string, string>;
+  /** 오른쪽 표시. 없으면 '무료 초안'(샘플이면 '샘플 초안') */
+  label?: string;
 }) {
-  const here = `/mohallae/plan/${planId}${full ? "/full" : ""}`;
+  const here = `/mohallae/plan/${planId}${sub}`;
   const item = (code: Lang, label: string) => (
     <Link
-      href={`${here}?lang=${code}`}
+      href={`${here}?${new URLSearchParams({ ...query, lang: code })}`}
+      prefetch={false} // 결제 확인 주소를 손님이 누르기도 전에 부르지 않게
       hrefLang={code}
       lang={code}
       aria-current={lang === code ? "true" : undefined}
@@ -50,7 +57,7 @@ export default function TopBar({
             <span aria-hidden="true" className={styles.langBar} />
             {item("ko", "한국어")}
           </span>
-          <p className={styles.freeDraft}>{(full ? draftCopy.fullPlanLabel : isSample ? draftCopy.sampleDraft : draftCopy.freeDraft)[lang]}</p>
+          <p className={styles.freeDraft}>{label ?? (isSample ? draftCopy.sampleDraft : draftCopy.freeDraft)[lang]}</p>
         </div>
       </div>
     </header>

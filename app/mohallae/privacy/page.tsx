@@ -89,6 +89,25 @@ const collected: { when: Pair<string>; where: string; items: Pair<string[]>; not
     },
   },
   {
+    when: { ko: "전체 일정을 결제하실 때", en: "When you pay for a full plan" },
+    where: "/plan/[id]/checkout",
+    items: {
+      ko: [
+        "이메일 주소",
+        "주문 번호와 결제 금액, 토스페이먼츠의 결제 번호",
+        "환불 안내에 동의하신 시각, 결제하신 시각, 전체 일정을 처음 여신 시각",
+        "결제하신 초안에 대한 참조",
+      ],
+      en: [
+        "Your email address",
+        "Your order number, the amount, and Toss Payments' payment number",
+        "When you agreed to the refund notice, when you paid, and when you first opened the full plan",
+        "A reference to the draft you paid for",
+      ],
+    },
+    note: { ko: "카드 번호는 저희가 받지도 저장하지도 않습니다. 토스페이먼츠의 결제창에 직접 적으십니다.", en: "We never receive or store your card number. You type it directly into the Toss Payments window." },
+  },
+  {
     when: { ko: "문의를 보내실 때", en: "When you send us a question" },
     where: "/contact",
     items: { ko: ["이메일 주소", "내용란에 적으신 것"], en: ["Your email address", "Anything you write in the message box"] },
@@ -110,6 +129,11 @@ const processors: { name: string; role: Pair<string>; where: Pair<string> }[] = 
     name: "Google (Gemini API)",
     role: { ko: "보내주신 여행 정보로 초안 일정을 작성", en: "Writes your draft itinerary from the trip details you submit" },
     where: { ko: "국외", en: "Outside Korea" },
+  },
+  {
+    name: "Toss Payments (토스페이먼츠)",
+    role: { ko: "카드 결제 처리와 환불", en: "Processes card payments and refunds" },
+    where: { ko: "대한민국", en: "South Korea" },
   },
   {
     name: "Zoho (Zoho Mail)",
@@ -198,7 +222,7 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
 
             <Section id="sharing" lang={lang}>
               <p className="mt-4">
-                {pick({ ko: "이 서비스를 운영하는 데 네 곳을 씁니다. 각자 맡은 부분을 제공하기 위해서만 정보를 다룹니다.", en: "We use four companies to run this service. They only handle your details in order to provide their part of it." })}
+                {pick({ ko: "이 서비스를 운영하는 데 다섯 곳을 씁니다. 각자 맡은 부분을 제공하기 위해서만 정보를 다룹니다.", en: "We use five companies to run this service. They only handle your details in order to provide their part of it." })}
               </p>
               {/* 표가 자리보다 넓어지면(아주 좁은 폰, 글자 확대) 가로로 밀어 본다. 390 폭 폰에서는 세 칸이 다 들어간다 */}
               <div className="mt-5 overflow-x-auto">
@@ -242,11 +266,13 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/mohallae
                       ko: [
                         ["무료 초안", "만들어진 날로부터 12개월"],
                         ["전체 일정 신청", "마지막으로 연락한 뒤 3년"],
+                        ["주문·결제 기록 (이메일, 주문 번호, 금액, 동의·결제·열람 시각)", "5년 (전자상거래법 시행령 제6조)"],
                         ["문의 폼으로 보낸 질문", "1년"],
                       ],
                       en: [
                         ["Free drafts", "12 months from the day it was created"],
                         ["Consultation requests", "3 years after we last spoke"],
+                        ["Order and payment records (email, order number, amount, and when you agreed, paid and opened)", "5 years (Korean E-Commerce Act, Enforcement Decree Article 6)"],
                         ["Questions sent through the contact form", "1 year"],
                       ],
                     }).map(([what, how]) => (
