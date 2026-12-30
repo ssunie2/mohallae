@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { purchasable } from "@/lib/checkout";
-import { checkoutOpen, isTestMode } from "@/lib/checkout-env";
+import { canAutoGenerate, checkoutOpen, isTestMode } from "@/lib/checkout-env";
 import { FULL_PLAN_PRICE, FULL_PLAN_PRICE_KRW_LABEL } from "@/lib/orders";
 import { supabaseServer } from "@/lib/supabase-server";
 import type { FreeItinerary } from "@/lib/types";
@@ -98,7 +98,11 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
 
   return shell(
     <main className={`${plan.wrap} ${styles.main}`}>
-      {isTestMode() && <p className={styles.test}>{copy.testMode[lang]}</p>}
+      {isTestMode() && (
+        <p className={styles.test}>
+          {copy.testMode[lang]} {!canAutoGenerate({ is_test: true }) && copy.testNoPlan[lang]}
+        </p>
+      )}
       <h1 className={styles.title}>{copy.title[lang]}</h1>
       {code && (
         <p role="alert" className={styles.error}>
