@@ -21,7 +21,7 @@ import { Footer } from "../_components/MoreSections";
 // 사업자 정보(상호·대표자·등록번호 …)는 lib/business.ts 한 곳에서 바꾼다.
 // 연락 메일은 개인정보 처리방침·취소·환불 규정과 같은 하나(content.ts 의 CONTACT_EMAIL) — 바꿀 때 한 곳만 고친다
 const CONTACT = CONTACT_EMAIL;
-const UPDATED = "27 December 2026";
+const UPDATED = "29 December 2026";
 
 const TITLE: Pair<string> = { ko: "이용약관", en: "Terms of Service" };
 const DESCRIPTION: Pair<string> = {
@@ -158,8 +158,8 @@ export default async function TermsPage({ searchParams }: PageProps<"/mohallae/t
             <Item>{pick({ ko: "여행자 보험", en: "Travel insurance" })}</Item>
             <Item>
               {pick({
-                ko: "알려주신 정보가 맞는지 — 날짜나 못 드시는 음식이 틀리면 문서도 틀립니다",
-                en: "That what you told us is right — wrong dates or a missed allergy make the document wrong too",
+                ko: "알려주신 정보가 맞는지 — 날짜나 못 드시는 음식이 틀리면 문서도 틀립니다. 못 드시는 음식처럼 따로 동의를 받는 답은 동의하지 않으시면 문서에 반영되지 않습니다",
+                en: "That what you told us is right — wrong dates or a missed allergy make the document wrong too. Answers we ask separate consent for, such as an allergy, are left out of the document if you do not agree",
               })}
             </Item>
           </ul>

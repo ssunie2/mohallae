@@ -19,9 +19,11 @@
  * 칸을 새로 만들고 AI 지시문이 제대로 쓰게 하는 건 공용 파일(lib/) PR 에서 — 뮤조 리뷰를 받는다.
  *
  * 화면에 나가는 글은 한국어·영어를 나란히 둔다 (app/mohallae/content.ts 와 같은 방식).
- * AI 에게 가는 값(value)은 늘 영어다. 이 파일은 다른 파일을 불러오지 않는다 (node --test 로 바로 돌리려고).
+ * AI 에게 가는 값(value)은 늘 영어다. 불러오는 파일은 서버와 같이 쓰는 민감정보 목록 하나뿐이다 (node --test 로 바로 돌리려고).
  * 규칙 3장(법적 경계): 대신 예약하거나 안내한다는 말을 쓰지 않는다. 초안은 프로그램이 쓰는 정보 문서다.
  */
+
+import { isSensitive } from "../../../lib/sensitive.ts";
 
 export type Lang = "ko" | "en";
 export type Text = { ko: string; en: string };
@@ -488,6 +490,8 @@ export type Field = {
   optional?: boolean;
   /** '그 외 — 직접 적기' */
   other?: boolean;
+  /** 직접 적는 칸 아래의 안내 */
+  otherNote?: Text;
   /** 보기 대신 직접 적는 칸 */
   text?: { placeholder: Text; max: number };
   /** 앞의 답에 따라 보이는 줄 (예: 지하철·버스를 고르면 '지하철은 익숙해요?') */
@@ -513,6 +517,11 @@ export type StepDef = {
 
 const first = (a: Answers, key: string) => a[key]?.[0];
 const has = (a: Answers, key: string, id: string) => !!a[key]?.includes(id);
+
+/** '맞춰야 할 것'에서 고른 것 중 종교나 건강을 드러낼 수 있는 것. 하나라도 있으면 동의를 따로 묻는다 */
+export const sensitiveNeeds = (a: Answers) => NEEDS.filter((o) => o.value && isSensitive(o.value) && has(a, "needs", o.id));
+/** 그 답을 쓰는 데 동의했는지. 동의하지 않으면 그 답만 빼고 보낸다 */
+export const consented = (a: Answers) => has(a, "consent", "yes");
 
 /** 묻는 순서 그대로. 고르는 재미가 있는 것(동네·하고 싶은 것) 먼저, 사실(예산·식단)은 뒤로 */
 export const STEPS: StepDef[] = [
@@ -639,7 +648,7 @@ export const STEPS: StepDef[] = [
     fields: [{ key: "needs", options: (a) => (first(a, "mode") === "detail" ? NEEDS : NEEDS_ROUGH), multiple: true, exclusive: ["none"], optional: true }],
   },
   {
-    id: "allergy", kind: "choice", when: (a) => has(a, "needs", "allergy"),
+    id: "allergy", kind: "choice", when: (a) => has(a, "needs", "allergy") && consented(a),
     q: tx("어떤 알레르기예요?", "What are you allergic to?"),
     help: tx("피해야 할 메뉴를 표시해요. 고르지 않아도 돼요.", "The draft flags dishes to avoid. Optional."),
     fields: [{ key: "allergy", options: ALLERGIES, multiple: true, optional: true, other: true }],
@@ -654,7 +663,9 @@ export const STEPS: StepDef[] = [
     id: "avoid", kind: "choice", mode: "detail",
     q: tx("빼고 싶은 게 있어요?", "Anything you'd rather avoid?"),
     help: tx("고른 건 일정에서 빼거나 줄여요. 고르지 않아도 돼요.", "Whatever you pick gets cut or kept short. Optional."),
-    fields: [{ key: "avoid", options: AVOIDS, multiple: true, optional: true, other: true }],
+    fields: [{ key: "avoid", options: AVOIDS, multiple: true, optional: true, other: true,
+      // 건강·종교 이야기가 동의를 거치지 않고 들어오는 길을 줄인다
+      otherNote: tx("건강이나 종교 때문이라면 여기 말고 ‘꼭 맞춰야 할 것’에서 골라 주세요.", "If it's about health or religion, please pick it under “Work around” instead of typing it here.") }],
   },
   {
     id: "hours", kind: "choice", mode: "detail",
@@ -814,6 +825,7 @@ export type Action =
   | { type: "text"; field: string; text: string }
   | { type: "other"; field: string; text: string | null } // null 이면 '그 외' 칸을 닫는다
   | { type: "set"; key: "currency" | "language"; value: string }
+  | { type: "consent"; on: boolean } // 민감한 답을 쓰는 데 동의 (맞춰야 할 것)
   | { type: "next"; from: StepId }
   | { type: "back" }
   | { type: "goto"; to: StepId } // 오른쪽 판에서 고칠 곳으로
@@ -850,6 +862,10 @@ export function flowReducer(state: FlowState, action: Action): FlowState {
     }
     case "set":
       return { ...state, answers: { ...state.answers, [action.key]: [action.value] } };
+    case "consent":
+      if (state.step !== "needs") return state;
+      // 동의를 풀면 더는 묻지 않는 알레르기 종류도 지운다
+      return { ...state, answers: prune({ ...state.answers, consent: action.on ? ["yes"] : [] }) };
     case "input":
       if (STEP[state.step].kind !== action.field) return state;
       return { ...state, answers: { ...state.answers, [action.field]: action.values } };
@@ -902,6 +918,8 @@ function prune(input: Answers): Answers {
   let answers = input;
   for (let round = 0; round < 8; round++) {
     const keep = new Set<string>(AUX);
+    // 민감한 답을 모두 풀면 동의도 지운다 — 다시 고르면 다시 묻는다
+    if (sensitiveNeeds(answers).length) keep.add("consent");
     for (const st of stepOrder(answers)) {
       for (const f of visibleFields(st, answers)) {
         keep.add(f.key);
@@ -952,6 +970,7 @@ export type PlanRequest = {
   occasion?: string;
   avoid: string[];
   dietary: string[];
+  sensitiveConsent: boolean;
   language: string;
 };
 
@@ -1088,7 +1107,8 @@ export function toPlanRequest(a: Answers, lang: Lang): PlanRequest {
       ...allergies,
       ...valuesOf(a, "needs").filter((v) => !(v === "Food allergy" && allergies.length)),
       ...(spicy === "none" ? [valueOf(a, "spicy") as string] : []),
-    ])].slice(0, 12),
+    ])].filter((v) => consented(a) || !isSensitive(v)).slice(0, 12),
+    sensitiveConsent: consented(a),
     language: first(a, "language") ?? lang,
   };
 }

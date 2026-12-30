@@ -10,7 +10,7 @@ import Calendar from "./Calendar";
 import Postcard from "./Postcard";
 import {
   CURRENCIES, INITIAL_STATE, LANGUAGES, STEP,
-  autoAdvance, defaultCurrency, flowReducer, labelsOf, nights, optionsFor, postcardPhotos, stepError, stepOrder, toPlanRequest, visibleFields,
+  autoAdvance, consented, defaultCurrency, flowReducer, labelsOf, nights, optionsFor, postcardPhotos, sensitiveNeeds, stepError, stepOrder, toPlanRequest, visibleFields,
   type Action, type Answers, type Field, type Lang, type StepId, type Text,
 } from "../flow";
 import { flowCopy as c } from "./copy";
@@ -312,6 +312,48 @@ function Body({ step, answers, lang, dispatch, onPick }: {
       <p className={s.count} aria-live="polite">
         {only && picked.length ? (only.multiple ? c.picked[lang](picked.length) : t(c.pickedOne)) : " "}
       </p>
+
+      {step === "needs" && <Consent answers={answers} lang={lang} dispatch={dispatch} />}
+    </>
+  );
+}
+
+/** 종교·건강을 드러낼 수 있는 답을 골랐을 때만 나오는 동의 칸. 체크하지 않아도 다음으로 갈 수 있다 — 그 답만 빠진다 */
+function Consent({ answers, lang, dispatch }: { answers: Answers; lang: Lang; dispatch: Dispatch }) {
+  const t = (x: Text) => x[lang];
+  const k = c.consent;
+  const needs = sensitiveNeeds(answers);
+  const rows: [Text, string, boolean?][] = [
+    [k.what, k.whatBody[lang](needs.map((o) => t(o.id === "allergy" ? k.allergy : o.title)).join(", ")), true],
+    [k.why, t(k.whyBody)],
+    [k.keep, t(k.keepBody), true],
+    [k.refuse, t(k.refuseBody)],
+  ];
+  return (
+    <>
+      <p className="sr-only" aria-live="polite">{needs.length ? t(k.appeared) : ""}</p>
+      {needs.length > 0 && (
+        <section className={s.consent} aria-labelledby="consent-title">
+          <h2 id="consent-title">{t(k.title)}</h2>
+          <label>
+            <input type="checkbox" checked={consented(answers)} aria-describedby="consent-detail"
+              onChange={(e) => dispatch({ type: "consent", on: e.target.checked })} />
+            <span>{t(k.agree)}</span>
+          </label>
+          <dl id="consent-detail">
+            {rows.map(([name, body, strong]) => (
+              <div key={name.en}>
+                <dt>{t(name)}</dt>
+                <dd>{strong ? <b>{body}</b> : body}</dd>
+              </div>
+            ))}
+          </dl>
+          {/* 새 창으로 — 이 화면에서 나가면 폼에 적은 답이 사라진다 */}
+          <a href={`/mohallae/privacy${lang === "en" ? "?lang=en" : ""}#sensitive`} target="_blank" rel="noopener" className={base.textLink}>
+            {t(k.more)}
+          </a>
+        </section>
+      )}
     </>
   );
 }
@@ -396,8 +438,10 @@ function FieldRow({ field, answers, lang, dispatch, onPick }: {
             maxLength={40}
             autoFocus
             placeholder={t(c.otherPlaceholder)}
+            aria-describedby={field.otherNote ? `note-${field.key}` : undefined}
             onChange={(e) => dispatch({ type: "other", field: field.key, text: e.target.value })}
           />
+          {field.otherNote && <small id={`note-${field.key}`}>{t(field.otherNote)}</small>}
         </label>
       )}
     </div>
@@ -423,7 +467,10 @@ function panelLines(a: Answers, order: StepId[], step: StepId, reviewed: boolean
   const known = (key: string) => (id(key) && id(key) !== "unknown" ? L(key)[0] : null);
   const n = Number(a.travelers?.[0] ?? 0);
   const spicy = L("spicy")[0];
-  const needs = labelsOf({ ...a, needs: (a.needs ?? []).filter((x) => x !== "none") }, "needs").map(t);
+  // 동의하지 않은 답은 고른 것처럼 적지 않고 빠진다고 적는다. 아직 그 질문에 있을 때는 바로 옆에 동의 칸이 있으니 고른 대로
+  const leftOut = step !== "needs" && !consented(a) ? sensitiveNeeds(a) : [];
+  const needs = labelsOf({ ...a, needs: (a.needs ?? []).filter((x) => x !== "none" && !leftOut.some((o) => o.id === x)) }, "needs").map(t);
+  if (leftOut.length) needs.push(p.leftOut[lang](leftOut.map((o) => t(o.title)).join(", ")));
 
   // 러프·디테일에 따라 묻는 질문이 다르다 — 지금 순서에 없는 질문의 줄은 그리지 않는다 (러프는 아홉 줄)
   const asked = (st: StepId) => order.includes(st);

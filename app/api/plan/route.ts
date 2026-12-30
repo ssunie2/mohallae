@@ -77,6 +77,7 @@ export async function POST(req: Request) {
       occasion: input.occasion ?? null,
       // 빈 배열은 null 로 넣는다. 나중에 "답을 안 했다" 와 "아무것도 안 골랐다" 를 구분할 수 있다.
       avoid: input.avoid?.length ? input.avoid : null,
+      // 동의했을 때만 남으므로 동의 칸을 따로 두지 않는다: 민감한 값이 있으면 이 줄의 created_at 에 동의한 것이다 (동의 칸이 생긴 뒤의 초안만)
       dietary: input.dietary?.length ? input.dietary : null,
       language: input.language,
       itinerary,
