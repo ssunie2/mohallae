@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { canAutoGenerate, checkoutOpen, isTestMode } from './checkout-env.ts'
 import { ensureAccessKey, keyMatches, makeFullPlan, type Generate } from './full-plan.ts'
-import { FULL_PLAN_PRICE_KRW } from './orders.ts'
+import { AUTO_RETRY_HOURS, FULL_PLAN_PRICE_KRW } from './orders.ts'
 import { confirmPayment, findPayment, type TossResult } from './toss.ts'
 import type { FullItinerary, Order } from './types.ts'
 
@@ -19,6 +19,14 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** 만들기 시작하고 이만큼 지나면 끊긴 것으로 본다. 서버 함수가 300초에 끊긴다(maxDuration) */
 const GENERATION_LIMIT_MS = 300_000
+
+const MINUTE_MS = 60_000
+
+/** 결제하고 이만큼 지나면 손님에게 '늦어지고 있다'고 알린다 */
+const LATE_AFTER_MS = 5 * MINUTE_MS
+
+/** 저절로 다시 만드는 주문은 한 번에 이만큼만. 나머지는 다음 차례(5분 뒤)에 한다 */
+const RETRY_BATCH = 5
 
 // ── 살 수 있는 일정인지 ─────────────────────────────────
 
@@ -203,25 +211,70 @@ async function mark(db: SupabaseClient, order: Order, change: Partial<Order>): P
 
 // ── 일정 만들기 ─────────────────────────────────────────
 
+/** 충전이나 키가 필요한 실패(계정 문제). 자주 다시 해도 소용없다 */
+const ACCOUNT_ERRORS = [401, 402, 403]
+
+/** 실패한 뒤 얼마나 기다렸다 다시 만들지: 5 · 10 · 20 · 40 · 80분, 그 뒤로는 2시간마다. 계정 문제면 늘 1시간 */
+function retryDelayMs(attempts: number, httpStatus?: number) {
+  if (ACCOUNT_ERRORS.includes(httpStatus ?? 0)) return 60 * MINUTE_MS
+  return Math.min(5 * 2 ** (attempts - 1), 120) * MINUTE_MS
+}
+
+const autoRetryEndsAt = (order: Order) => Date.parse(order.paid_at ?? order.created_at) + AUTO_RETRY_HOURS * 60 * MINUTE_MS
+
+/**
+ * 일정이 아직 없는 결제된 주문이 지금 어떤 상태인지. 손님 화면·관리자 화면·자동 다시 만들기가 같은 답을 쓴다.
+ *
+ * running 만드는 중 / waiting 다음 차례를 기다림 / refund-due 시간이 다 지나 환불할 주문
+ * nextAt — 다음에 저절로 만들 시각(ms). 더 만들지 않으면 null / due — 그 시각이 됐다 / cutOff — 만들다가 서버가 끊겼다
+ */
+export function unfinished(order: Order): { state: 'running' | 'waiting' | 'refund-due'; nextAt: number | null; due: boolean; cutOff: boolean } {
+  const now = Date.now()
+  const nextAt = Date.parse(order.generation_next_at ?? order.paid_at ?? order.created_at)
+  const running = order.generation === 'running' && nextAt > now
+  // '만드는 중'이라고 적힌 채 시간이 지났으면 서버가 끊겨 실패를 적지 못한 것이다
+  const cutOff = order.generation === 'running' && !running
+  if (running) return { state: 'running', nextAt: null, due: false, cutOff }
+  const end = autoRetryEndsAt(order)
+  if (now >= end) return { state: 'refund-due', nextAt: null, due: false, cutOff }
+  return { state: 'waiting', nextAt: nextAt < end ? nextAt : null, due: nextAt <= now, cutOff }
+}
+
 /**
  * 이 주문의 일정을 만들 차례를 가져온다. 성공한 요청 하나만 돌려받는다.
  * 만드는 중(300초 안)이거나 다 만들었으면 null 이다.
+ *
+ * first 결제 직후 / retry 관리자가 누름 / auto 저절로 다시 만들기 (정해진 시각이 됐고 AUTO_RETRY_HOURS 안일 때만)
  */
 export async function claimGeneration(
   db: SupabaseClient,
   orderId: string,
-  from: 'first' | 'retry',
+  from: 'first' | 'retry' | 'auto',
 ): Promise<Order | null> {
-  const stale = new Date(Date.now() - GENERATION_LIMIT_MS).toISOString()
+  const seen = await db.from('orders').select('*').eq('id', orderId).maybeSingle()
+  if (seen.error || !seen.data) return null
+  const before = seen.data as Order
+  if (from === 'auto' && Date.now() >= autoRetryEndsAt(before)) return null
+
+  const now = new Date().toISOString()
   const claim = db
     .from('orders')
-    .update({ generation: 'running', generation_started_at: new Date().toISOString() })
+    .update({
+      generation: 'running',
+      generation_started_at: now,
+      generation_attempts: before.generation_attempts + 1,
+      // 서버가 죽으면 아무도 실패를 적지 못한다. 그때 이어받을 시각을 미리 적어 둔다
+      generation_next_at: new Date(Date.now() + GENERATION_LIMIT_MS).toISOString(),
+    })
     .eq('id', orderId)
     .eq('status', 'paid')
+    .eq('generation_attempts', before.generation_attempts) // 그 사이 다른 요청이 가져갔으면 0줄이 바뀐다
   const { data, error } = await (
     from === 'first'
       ? claim.eq('generation', 'none')
-      : claim.or(`generation.in.(none,failed),and(generation.eq.running,generation_started_at.lt."${stale}")`)
+      : from === 'retry'
+        ? claim.or(`generation.in.(none,failed),and(generation.eq.running,generation_next_at.lt."${now}")`)
+        : claim.in('generation', ['none', 'failed', 'running']).or(`generation_next_at.is.null,generation_next_at.lte."${now}"`)
   )
     .select('*')
     .maybeSingle()
@@ -236,20 +289,89 @@ export async function runGeneration(
   options: { budgetMs?: number; generate?: Generate } = {},
 ): Promise<string[]> {
   let problems: string[]
+  let http: number | undefined
   try {
-    problems = await makeFullPlan(db, order.plan_id!, options)
+    // 일정은 저장됐는데 주문에 '다 만듦'을 못 적었을 수 있다. 다시 만들면 손님이 이미 본 일정이 바뀐다
+    const made = await db.from('plans').select('id').eq('id', order.plan_id!).not('full_itinerary', 'is', null).maybeSingle()
+    if (made.error) throw new Error(made.error.message)
+    problems = made.data ? [] : await makeFullPlan(db, order.plan_id!, options)
   } catch (e) {
-    const err = e as { name?: string; status?: number }
-    problems = [err.name === 'TimeoutError' || err.name === 'AbortError' ? 'AI 가 시간 안에 끝내지 못했습니다' : `AI 오류 ${err.status ?? ''}`]
-    console.error('유료 일정 만들기 실패:', order.id, err.name, err.status)
+    const err = e as { name?: string; status?: number; statusCode?: number }
+    http = err.status ?? err.statusCode // AI 라이브러리마다 이름이 다르다
+    problems = [
+      err.name === 'TimeoutError' || err.name === 'AbortError'
+        ? 'AI 가 시간 안에 끝내지 못했습니다'
+        : ACCOUNT_ERRORS.includes(http ?? 0)
+          ? `AI 계정 문제 ${http} — 충전이나 키를 확인해 주세요`
+          : `AI 오류 ${http ?? ''}`.trim(),
+    ]
+    console.error('유료 일정 만들기 실패:', order.id, err.name, http)
   }
+  const failed = problems.length > 0
   const { error } = await db
     .from('orders')
-    .update({ generation: problems.length === 0 ? 'done' : 'failed' })
+    .update({
+      generation: failed ? 'failed' : 'done',
+      generation_error: failed ? problems.slice(0, 3).join(' · ') : null,
+      generation_next_at: failed ? new Date(Date.now() + retryDelayMs(order.generation_attempts, http)).toISOString() : null,
+    })
     .eq('id', order.id)
     .eq('generation_started_at', order.generation_started_at) // 그 사이 다시 만들기가 시작됐으면 건드리지 않는다
   if (error) console.error('일정 상태 저장 실패:', order.id, error.message)
   return problems
+}
+
+/**
+ * 결제는 끝났는데 일정이 없는 주문을 찾아 이어서 만든다. /api/generate-plans 가 5분마다 부른다 (vercel.json).
+ * 겹쳐 불리거나 한 번 빠져도 괜찮다 — 만들 차례는 claimGeneration 이 하나에게만 주고, 빠진 주문은 다음 차례에 다시 보인다.
+ *
+ * 결제 '확인 중'으로 남은 주문도 여기서 토스에 물어 정리한다. 손님이 창을 닫으면 물어볼 사람이 없기 때문이다.
+ * 진짜 주문은 진짜 키로, 시험 주문은 시험 키로만 토스에 물을 수 있어서 같은 종류만 본다.
+ */
+export async function retryUnfinished(
+  db: SupabaseClient,
+  { budgetMs = 240_000, generate }: { budgetMs?: number; generate?: Generate } = {},
+): Promise<{ made: number; failed: number; refunded: number }> {
+  const count = { made: 0, failed: 0, refunded: 0 }
+  const paidOrChecking = (status: Order['status']) =>
+    db.from('orders').select('*').eq('status', status).eq('is_test', isTestMode()).not('plan_id', 'is', null)
+
+  const checking = await paidOrChecking('confirming').order('created_at', { ascending: false }).limit(20)
+  if (checking.error) throw new Error(checking.error.message)
+  await Promise.all((checking.data as Order[]).map(async (o) => settle(db, o, await findPayment(o.id))))
+
+  const { data, error } = await paidOrChecking('paid').neq('generation', 'done').order('paid_at', { ascending: false }).limit(100)
+  if (error) throw new Error(error.message)
+
+  const orders = (data as Order[]).filter((o) => canAutoGenerate(o)).map((order) => ({ order, ...unfinished(order) }))
+  const due = orders
+    .filter((o) => o.due)
+    .sort((a, b) => a.nextAt! - b.nextAt!)
+    .slice(0, RETRY_BATCH)
+
+  await Promise.all(
+    [...due, ...orders.filter((o) => o.state === 'refund-due')].map(async ({ order, state }) => {
+      // 토스에서 환불했으면 주문에도 적는다. 만들지도 않고, 관리자 화면의 '환불해 주세요'도 사라진다
+      if ((await checkPayment(db, order)) === 'refunded') return void count.refunded++
+      if (state === 'refund-due') return
+      const claimed = await claimGeneration(db, order.id, 'auto')
+      if (!claimed) return
+      const problems = await runGeneration(db, claimed, { budgetMs, generate })
+      count[problems.length === 0 ? 'made' : 'failed']++
+    }),
+  )
+  return count
+}
+
+/** 토스에 물어 결제가 아직 살아 있는지 본다. 취소됐으면 주문에 '환불됨'을 적는다. unknown = 토스가 답하지 않았다 */
+async function checkPayment(db: SupabaseClient, order: Order): Promise<'alive' | 'refunded' | 'unknown'> {
+  const found = await findPayment(order.id)
+  if (!found.ok || !keyMatches(order.payment_key, found.payment.paymentKey)) return 'unknown'
+  if (found.payment.status === 'CANCELED' || found.payment.status === 'PARTIAL_CANCELED') {
+    await db.from('orders').update({ status: 'refunded' }).eq('id', order.id).eq('status', 'paid')
+    return 'refunded'
+  }
+  return found.payment.status === 'DONE' ? 'alive' : 'unknown'
 }
 
 // ── 유료 일정 주소 ──────────────────────────────────────
@@ -257,7 +379,7 @@ export async function runGeneration(
 export type PlanFacts = { id: string; start_date: string; duration_days: number; travelers: number; destinations: string[] }
 
 export type FullPlanState = { plan: PlanFacts; order: Order | null } & (
-  | { view: 'making' | 'failed' | 'ready' | 'refunded' | 'test-waiting' }
+  | { view: 'making' | 'late' | 'refund-due' | 'ready' | 'refunded' | 'test-waiting' }
   | { view: 'open'; itinerary: FullItinerary }
 )
 
@@ -295,9 +417,9 @@ export async function loadFullPlan(db: SupabaseClient, planId: string, key: stri
     const { data: made } = await db.from('plans').select('id').eq('id', planId).not('full_itinerary', 'is', null).maybeSingle()
     if (made) return { plan, order, view: 'ready' }
     if (!canAutoGenerate(order)) return { plan, order, view: 'test-waiting' }
-    const late = Date.now() - Date.parse(order.generation_started_at ?? '') > GENERATION_LIMIT_MS
-    const stopped = order.generation === 'failed' || (order.generation === 'running' && late)
-    return { plan, order, view: stopped ? 'failed' : 'making' }
+    if (unfinished(order).state === 'refund-due') return { plan, order, view: 'refund-due' }
+    const late = order.generation === 'failed' || Date.now() - Date.parse(order.paid_at ?? order.created_at) > LATE_AFTER_MS
+    return { plan, order, view: late ? 'late' : 'making' }
   }
 
   // 이미 연 주문이거나, 관리자가 주문 없이 만든 일정
@@ -322,13 +444,8 @@ export async function openFullPlan(
   if (state.view !== 'ready' || !state.order) return 'unknown'
 
   const { order } = state
-  const found = await findPayment(order.id)
-  if (!found.ok || !keyMatches(order.payment_key, found.payment.paymentKey)) return 'unknown'
-  if (found.payment.status === 'CANCELED' || found.payment.status === 'PARTIAL_CANCELED') {
-    await db.from('orders').update({ status: 'refunded' }).eq('id', order.id).eq('status', 'paid')
-    return 'refunded'
-  }
-  if (found.payment.status !== 'DONE') return 'unknown'
+  const payment = await checkPayment(db, order)
+  if (payment !== 'alive') return payment
 
   // 비어 있을 때만 적는다. 두 번 눌러도 처음 시각이 남는다
   const { error } = await db

@@ -29,3 +29,9 @@ export const FULL_PLAN_PRICE = "$9.99"
  */
 export const FULL_PLAN_PRICE_KRW = 13_300
 export const FULL_PLAN_PRICE_KRW_LABEL = `₩${FULL_PLAN_PRICE_KRW.toLocaleString('en-US')}`
+
+/**
+ * 결제하고 이 시간이 지나도 전체 일정을 만들지 못하면, 저절로 만들기를 멈추고 **요청이 없어도 전액 돌려준다** (오너 2026-12-28).
+ * 서버 · 관리자 화면 · 손님 화면 · 환불 규정이 모두 이 값을 쓴다. 바꿀 때는 이 숫자만 고친다.
+ */
+export const AUTO_RETRY_HOURS = 10

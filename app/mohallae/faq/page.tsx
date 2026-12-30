@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "../mohallae.module.css";
+import { AUTO_RETRY_HOURS } from "@/lib/orders";
 import { ask, langFrom, planHref, withLang, type Pair } from "../content";
 import SubHeader from "../_components/SubHeader";
 import { Footer } from "../_components/MoreSections";
@@ -50,7 +51,7 @@ const FAQ: Pair<Entry[]> = {
      "모든 정거장마다 팁이 하나씩 붙고, 숙소 다섯 곳과 식당 다섯 곳을 고른 이유까지 적습니다. 비용을 항목별로 나누고, 동선과 시간을 계산해 드립니다."],
     // 새로 더한 답 (2026-12-06): 취소·환불 규정(2026-11-20 확정)의 '한 줄 요약'과 3·4절
     ["환불은 되나요?",
-     "결제 전에 무료 초안으로 먼저 보시고, 전체 일정을 여신 뒤에는 마음이 바뀌셔도 환불되지 않습니다. 아직 열어 보지 않으셨다면 결제 후 7일 안에 전액 돌려드립니다. 결제했는데 전체 일정이 열리지 않으면 전액 돌려드리고, 요청하지 않은 도시가 들어가는 것처럼 저희가 틀렸다면 다시 만들어 드리거나 전액 돌려드립니다.",
+     `결제 전에 무료 초안으로 먼저 보시고, 전체 일정을 여신 뒤에는 마음이 바뀌셔도 환불되지 않습니다. 아직 열어 보지 않으셨다면 결제 후 7일 안에 전액 돌려드립니다. 결제하고 ${AUTO_RETRY_HOURS}시간이 지나도 저희가 전체 일정을 만들지 못하면 요청하지 않으셔도 전액 돌려드립니다. 만들어졌는데 열리지 않아도 전액 돌려드리고, 요청하지 않은 도시가 들어가는 것처럼 저희가 틀렸다면 다시 만들어 드리거나 전액 돌려드립니다.`,
      { href: REFUND_MORE.href, label: REFUND_MORE.label.ko }],
     ["한국어를 못해도 괜찮나요?",
      "네. 문서는 고르신 언어로 나갑니다."],
@@ -72,7 +73,7 @@ const FAQ: Pair<Entry[]> = {
      "A tip at every stop, five places to stay and five to eat with the reasons we picked them, costs broken down, and the route and timing worked out."],
     // 새로 더한 답 (2026-12-06): 위와 같음 (refund/text-en.ts)
     ["Can I get a refund?",
-     "Look at the free draft before you pay. Once you open the full plan, changing your mind is not a reason for a refund. If you have not opened it yet, tell us within 7 days of paying and you get all of it back. If the full plan did not open after paying, you get all of it back. If we got it wrong — say, a city you did not ask for — we write it again or give you all of it back, whichever you prefer.",
+     `Look at the free draft before you pay. Once you open the full plan, changing your mind is not a reason for a refund. If you have not opened it yet, tell us within 7 days of paying and you get all of it back. If we have not made your full plan within ${AUTO_RETRY_HOURS} hours of your payment, you get all of it back without asking. If it was made but will not open, you get all of it back too. If we got it wrong — say, a city you did not ask for — we write it again or give you all of it back, whichever you prefer.`,
      { href: REFUND_MORE.href, label: REFUND_MORE.label.en }],
     ["Do I need to speak Korean?",
      "No. Your plan comes in the language you choose."],

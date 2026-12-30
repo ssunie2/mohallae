@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isAdmin } from '@/lib/admin-auth'
 
 // /admin 아래는 비밀번호를 물어본다. 손님 이름·이메일이 들어있는 화면이라 아무나 열면 안 된다.
 //
@@ -7,10 +8,7 @@ import { NextResponse } from 'next/server'
 export const config = { matcher: '/admin/:path*' }
 
 export function proxy(req: Request) {
-  const password = process.env.ADMIN_PASSWORD
-
-  // 비밀번호를 안 정했으면 아예 잠근다. 설정을 빠뜨렸을 때 열려 있는 것보다 닫혀 있는 게 낫다.
-  if (password && req.headers.get('authorization') === `Basic ${btoa(`admin:${password}`)}`) {
+  if (isAdmin(req.headers.get('authorization'))) {
     return NextResponse.next()
   }
 

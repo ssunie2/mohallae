@@ -34,7 +34,7 @@ export default async function SuccessPage({ params, searchParams }: PageProps<"/
 
   const result = await confirmOrder(supabaseServer(), id, back);
   if (result.state === "paid") {
-    await startGeneration(result.order, "first");
+    await startGeneration(result.order);
     redirect(fullPlanHref(id, result.key, lang));
   }
 
