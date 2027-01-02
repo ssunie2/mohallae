@@ -9,6 +9,7 @@ import { ensureAccessKey, makeFullPlan } from '@/lib/full-plan'
 import { AUTO_RETRY_HOURS } from '@/lib/orders'
 import type { ConsultationStatus, Order } from '@/lib/types'
 import { fullPlanHref } from '../mohallae/plan/[id]/format'
+import { DeleteButton } from './DeleteButton'
 import { PendingButton } from './PendingButton'
 import { Figtree } from 'next/font/google'
 import base from '../mohallae/mohallae.module.css'
@@ -59,6 +60,26 @@ async function updateStatus(formData: FormData) {
   const { error } = await supabaseServer().from('consultations').update({ status }).eq('id', id)
   if (error) {
     console.error('상태 변경 실패:', id, status, error.message)
+    return
+  }
+
+  revalidatePath('/admin')
+}
+
+/**
+ * 문의 한 줄을 지운다. 지운 것은 되돌릴 수 없어서 버튼이 먼저 한 번 묻는다 (app/admin/DeleteButton.tsx).
+ * 지우기 권한은 inquiries 표 하나에만 있다 (supabase/migrations/20270102120000_inquiry_delete_grant.sql).
+ */
+async function deleteInquiry(formData: FormData) {
+  'use server'
+  await requireAdmin()
+  const id = formData.get('id')
+  if (typeof id !== 'string' || !id) return
+
+  // 결과를 반드시 받는다. 안 받으면 실패했을 때 지워진 줄 알고 화면을 닫게 된다 (updateStatus 와 같은 이유).
+  const { error } = await supabaseServer().from('inquiries').delete().eq('id', id)
+  if (error) {
+    console.error('문의 삭제 실패:', id, error.message)
     return
   }
 
@@ -405,11 +426,15 @@ export default async function AdminPage({
         <ul className="mt-3 space-y-3">
           {inquiries.data?.map((q) => (
             <li key={q.id} className={card}>
-              <div className="flex items-center gap-3">
-                <a href={`mailto:${q.email}`} className={link}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <a href={`mailto:${q.email}`} className={`break-all ${link}`}>
                   {q.email}
                 </a>
                 <span className={`ml-auto text-sm ${muted}`}>{when(q.created_at)}</span>
+                <form action={deleteInquiry}>
+                  <input type="hidden" name="id" value={q.id} />
+                  <DeleteButton />
+                </form>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm">{q.message}</p>
             </li>
